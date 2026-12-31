@@ -65,15 +65,46 @@
 .toolpath-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .toolpath-actions button{flex:1;font-size:11px;min-width:130px}
 .toolpath-small{font-size:10px;color:#9aabba;line-height:1.8;margin:7px 0 0}
+
+.editor-toolbar{display:grid;gap:8px;padding:10px 12px}
+.editor-toolbar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.editor-toolbar-head strong{font-size:12px;color:#f1d6a8}
+.editor-tool-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.editor-tool-buttons button{font-size:10px;padding:8px 9px;min-width:75px}
+.editor-tool-buttons button:disabled{opacity:.35;cursor:not-allowed}
+.editor-help{margin:0;color:#9aabba;font-size:10px;line-height:1.7}
+@media(max-width:520px){.editor-tool-buttons button{flex:1 1 28%;min-width:0}}
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه ۰.۶.۰ · سبک‌های طراحی حرفه‌ای + سه‌بعدی</div></header>
+<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه ۰.۷.۰ · ویرایشگر اجزای برداری + طراحی هوشمند</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
 <div class="group"><span class="label">ورود طرح یا تصویر</span><button style="width:100%" id="pick">انتخاب تصویر از دستگاه</button><input class="file" type="file" id="imageFile" accept="image/*,.svg"><p class="muted">تصویر به‌عنوان مرجع نمایش داده می‌شود؛ تبدیل خودکار عکس به مدل برجسته در فاز هوش مصنوعی اضافه خواهد شد.</p></div>
 <div class="group"><span class="label">ابعاد قطعه (میلی‌متر)</span><div class="grid2"><label class="muted">عرض<input class="field" id="width" type="number" value="600" min="10"></label><label class="muted">ارتفاع<input class="field" id="height" type="number" value="400" min="10"></label></div><label class="muted" style="display:block;margin-top:8px">ضخامت سنگ (mm)<input class="field" id="thickness" type="number" value="30" min="5" max="300"></label></div>
 <div class="group"><span class="label">تنظیمات اولیه حکاکی</span><div class="grid2"><label class="muted">عمق (mm)<input class="field" id="depth" type="number" value="5" min="0" step=".5"></label><label class="muted">قطر ابزار (mm)<input class="field" id="tool" type="number" value="6" min=".1" step=".1"></label></div><p class="muted">این مقادیر فعلاً مشخصات پروژه‌اند و هنوز مسیر ابزار یا دستور قابل اجرای دستگاه تولید نمی‌کنند.</p></div><div class="group"><button id="clear" style="width:100%">پاک‌کردن صفحه طراحی</button></div></aside>
 <section class="stage"><div class="panel stagebar"><strong>میز طراحی سنگ</strong><div class="actions"><button id="save">ذخیره پروژه</button><button class="primary" id="exportSvg">خروجی SVG</button><button id="exportDxf">خروجی DXF</button><button id="exportStl">مدل سه‌بعدی STL برای Rhino</button></div></div>
 <div class="panel stagebar viewbar"><div class="actions" style="max-width:330px"><button id="view2d" class="primary">نمای دوبعدی</button><button id="view3d">نمای سه‌بعدی واقعی</button></div><span class="muted">در نمای سه‌بعدی، ابتدا بدنه واقعی قطعه و سپس سطح برجسته/حکاکی طرح نمایش داده می‌شود. فایل STL مش سه‌بعدی است و برای ساخت به CAM و شبیه‌سازی نیاز دارد.</span></div>
-<div class="canvas" id="canvas"><svg id="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح سنگ"><rect x="1" y="1" width="598" height="398" rx="8" fill="#eee9df" stroke="#8c8376" stroke-width="2"/><g id="design"></g></svg><div class="empty" id="empty"><b>میز طراحی آماده است</b><span>برای شروع یکی از طرح‌های آماده را انتخاب کنید یا تصویر مرجع وارد کنید.</span></div></div>
+
+<div class="panel editor-toolbar" id="editorToolbar">
+  <div class="editor-toolbar-head">
+    <strong>ویرایشگر اجزای برداری</strong>
+    <span id="editorSelectionInfo" class="muted">برای انتخاب، روی یکی از اجزای طرح کلیک کنید.</span>
+  </div>
+  <div class="editor-tool-buttons">
+    <button id="editorDuplicate" disabled>تکثیر</button>
+    <button id="editorDelete" disabled>حذف</button>
+    <button id="editorFront" disabled>جلو</button>
+    <button id="editorBack" disabled>عقب</button>
+    <button id="editorRotateLeft" disabled>چرخش −۱۵°</button>
+    <button id="editorRotateRight" disabled>چرخش +۱۵°</button>
+    <button id="editorFlipH" disabled>قرینه افقی</button>
+    <button id="editorFlipV" disabled>قرینه عمودی</button>
+    <button id="editorScaleUp" disabled>بزرگ‌تر</button>
+    <button id="editorScaleDown" disabled>کوچک‌تر</button>
+    <button id="editorDeselect" disabled>لغو انتخاب</button>
+  </div>
+  <p class="editor-help">برای جابه‌جایی، عنصر را انتخاب کنید و روی آن بکشید. اجزای داخل یک گروه آماده، به‌صورت یک مجموعه انتخاب می‌شوند.</p>
+</div>
+
+<div class="canvas" id="canvas"><svg id="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح سنگ"><rect x="1" y="1" width="598" height="398" rx="8" fill="#eee9df" stroke="#8c8376" stroke-width="2"/><g id="design"></g><g id="editorOverlay" data-editor-ui="selection" pointer-events="none" style="display:none"><rect id="selectionBox" x="0" y="0" width="1" height="1" fill="none" stroke="#1776d2" stroke-width="2" stroke-dasharray="7 4" vector-effect="non-scaling-stroke"/></g></svg><div class="empty" id="empty"><b>میز طراحی آماده است</b><span>برای شروع یکی از طرح‌های آماده را انتخاب کنید یا تصویر مرجع وارد کنید.</span></div></div>
 <div id="threeView" class="three-view" hidden><div id="threeHost"></div><div id="threeLoading">در حال آماده‌سازی مدل سه‌بعدی سنگ...</div><div class="three-help">ماوس را بکشید: چرخش مدل · اسکرول: بزرگ‌نمایی · راست‌کلیک و کشیدن: جابه‌جایی</div></div>
 <div class="panel status"><span>واحد اندازه‌گیری: میلی‌متر</span><span id="status">وضعیت: آماده طراحی</span><span class="pill" id="viewStatus">پیش‌نمایش دوبعدی</span></div></section>
 <aside class="panel right"><div><h2>مشخصات پروژه</h2><div class="group"><span class="label">نام پروژه</span><input class="field" id="projectName" value="طرح سنگ شماره ۱"></div><div class="group"><span class="label">جنس سنگ</span><select class="field" id="material"><option>تراورتن</option><option>مرمر</option><option>گرانیت</option><option>چینی</option><option>لایمستون</option><option>سایر</option></select></div><div class="group"><span class="label">نوع عملیات</span><select class="field" id="operation"><option>حکاکی تزئینی</option><option>برش دوبعدی</option><option>نقش برجسته</option><option>طرح معماری</option></select></div></div><div class="group ai-workspace"><h2>استودیوی طراحی هوشمند</h2>
@@ -263,7 +294,7 @@
   </section>
 
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.6.1 — Engineering CAM Foundation</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.7.0 — Vector Editor + AI Design Studio</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -279,11 +310,12 @@ document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>addShape(b.da
 document.getElementById('imageFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(importedImage)importedImage.remove();importedImage=el('image',{href:url,x:40,y:40,width:520,height:320,preserveAspectRatio:'xMidYMid meet',opacity:'.85'});design.innerHTML='';svg.insertBefore(importedImage,design);empty.style.display='none';statusEl.textContent='وضعیت: تصویر مرجع وارد شد';updateMini()};
 function setSize(){const w=Math.max(10,+document.getElementById('width').value||600),h=Math.max(10,+document.getElementById('height').value||400);svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.querySelector(':scope > rect').setAttribute('width',w-2);svg.querySelector(':scope > rect').setAttribute('height',h-2);updateMini()}
 document.getElementById('width').onchange=setSize;document.getElementById('height').onchange=setSize;
-function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
+function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.querySelectorAll('[data-editor-ui]').forEach(node=>node.remove());clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
 function download(name,content,type){const blob=new Blob([content],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-function project(){return {app:'StoneCNC AI',version:'0.6.1',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
+function cleanDrawingMarkup(){const clone=svg.cloneNode(true);clone.querySelectorAll('[data-editor-ui]').forEach(node=>node.remove());return clone.outerHTML}
+function project(){return {app:'StoneCNC AI',version:'0.7.0',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:cleanDrawingMarkup()}}
 document.getElementById('save').onclick=()=>{download('stonecnc-project.json',JSON.stringify(project(),null,2),'application/json');statusEl.textContent='وضعیت: پروژه ذخیره شد'};
-document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',svg.outerHTML,'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
+document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',cleanDrawingMarkup(),'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
 document.getElementById('exportDxf').onclick=()=>{
  const h=+document.getElementById('height').value||400;
  let d='0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n',count=0,skipped=0;
@@ -323,6 +355,121 @@ function refreshHistory(){document.getElementById('undo').disabled=!history.leng
 function undo(){if(!history.length)return;future.push(design.innerHTML);design.innerHTML=history.pop();empty.style.display=design.children.length?'none':'block';updateMini();refreshHistory();statusEl.textContent='وضعیت: یک مرحله بازگشت انجام شد'}
 document.getElementById('undo').onclick=undo;
 document.getElementById('redo').onclick=()=>{if(!future.length)return;history.push(design.innerHTML);design.innerHTML=future.pop();empty.style.display=design.children.length?'none':'block';updateMini();refreshHistory();statusEl.textContent='وضعیت: تغییرات تکرار شد'};
+
+const editorOverlay=document.getElementById('editorOverlay'),selectionBox=document.getElementById('selectionBox');
+const editorButtons=['editorDuplicate','editorDelete','editorFront','editorBack','editorRotateLeft','editorRotateRight','editorFlipH','editorFlipV','editorScaleUp','editorScaleDown','editorDeselect'].map(id=>document.getElementById(id));
+const editorStates=new WeakMap();
+let selectedNode=null,editorDrag=null;
+function directDesignChild(node){
+ let current=node;
+ while(current&&current.parentNode!==design)current=current.parentNode;
+ return current&&current.parentNode===design?current:null;
+}
+function editorState(node){
+ let state=editorStates.get(node);
+ if(!state){state={baseTransform:node.getAttribute('transform')||'',dx:0,dy:0,rotation:0,sx:1,sy:1};editorStates.set(node,state)}
+ return state;
+}
+function applyEditorTransform(node){
+ const state=editorState(node),box=node.getBBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+ const parts=[];
+ if(state.baseTransform)parts.push(state.baseTransform);
+ parts.push('translate('+state.dx+' '+state.dy+') translate('+cx+' '+cy+') rotate('+state.rotation+') scale('+state.sx+' '+state.sy+') translate('+(-cx)+' '+(-cy)+')');
+ node.setAttribute('transform',parts.join(' '));
+}
+function updateEditorOverlay(){
+ if(!selectedNode||!selectedNode.isConnected){editorOverlay.style.display='none';return}
+ try{
+  const box=selectedNode.getBBox(),rootMatrix=svg.getScreenCTM(),nodeMatrix=selectedNode.getScreenCTM();
+  if(!rootMatrix||!nodeMatrix)throw new Error('SVG transform unavailable');
+  const matrix=rootMatrix.inverse().multiply(nodeMatrix),coords=[[box.x,box.y],[box.x+box.width,box.y],[box.x+box.width,box.y+box.height],[box.x,box.y+box.height]];
+  const mapped=coords.map(([x,y])=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(matrix)});
+  const xs=mapped.map(p=>p.x),ys=mapped.map(p=>p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  selectionBox.setAttribute('x',minX);selectionBox.setAttribute('y',minY);
+  selectionBox.setAttribute('width',Math.max(1,maxX-minX));selectionBox.setAttribute('height',Math.max(1,maxY-minY));
+  editorOverlay.style.display='block';
+ }catch(error){editorOverlay.style.display='none'}
+}
+function updateEditorToolbar(){
+ const active=Boolean(selectedNode&&selectedNode.isConnected);
+ editorButtons.forEach(button=>{button.disabled=!active});
+ const name=selectedNode?selectedNode.tagName.toLowerCase():'';
+ document.getElementById('editorSelectionInfo').textContent=active?'عنصر انتخاب‌شده: '+name+' · برای جابه‌جایی بکشید':'برای انتخاب، روی یکی از اجزای طرح کلیک کنید.';
+ updateEditorOverlay();
+}
+function clearEditorSelection(){
+ selectedNode=null;editorDrag=null;editorOverlay.style.display='none';updateEditorToolbar();
+}
+function selectEditorNode(node){
+ if(!node){clearEditorSelection();return}
+ selectedNode=node;editorState(node);updateEditorToolbar();
+}
+function editorSvgPoint(event){
+ const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+ const matrix=svg.getScreenCTM();return matrix?point.matrixTransform(matrix.inverse()):{x:0,y:0};
+}
+function finishEditorDrag(){
+ if(!editorDrag)return;
+ const changed=editorDrag.changed;editorDrag=null;
+ if(changed){updateMini();updateEditorOverlay();statusEl.textContent='وضعیت: موقعیت عنصر تغییر کرد'}
+}
+svg.addEventListener('pointerdown',event=>{
+ if(event.button!==0)return;
+ const target=event.target instanceof Element?event.target.closest('path,circle,ellipse,rect,line,polygon,polyline,g'):null;
+ const node=directDesignChild(target);
+ if(!node){if(event.target===svg||event.target.tagName==='rect')clearEditorSelection();return}
+ if(selectedNode!==node)selectEditorNode(node);
+ const point=editorSvgPoint(event),state=editorState(node);
+ editorDrag={pointerId:event.pointerId,node,startX:point.x,startY:point.y,dx:state.dx,dy:state.dy,changed:false};
+ try{svg.setPointerCapture(event.pointerId)}catch(error){}
+ event.preventDefault();
+});
+svg.addEventListener('pointermove',event=>{
+ if(!editorDrag||editorDrag.pointerId!==event.pointerId)return;
+ const point=editorSvgPoint(event),dx=point.x-editorDrag.startX,dy=point.y-editorDrag.startY;
+ if(!editorDrag.changed&&Math.hypot(dx,dy)<2.5)return;
+ if(!editorDrag.changed){snapshot();editorDrag.changed=true}
+ const state=editorState(editorDrag.node);state.dx=editorDrag.dx+dx;state.dy=editorDrag.dy+dy;
+ applyEditorTransform(editorDrag.node);updateEditorOverlay();
+});
+svg.addEventListener('pointerup',event=>{if(editorDrag&&editorDrag.pointerId===event.pointerId)finishEditorDrag()});
+svg.addEventListener('pointercancel',finishEditorDrag);
+function editSelected(label,mutate){
+ if(!selectedNode||!selectedNode.isConnected)return;
+ snapshot();const state=editorState(selectedNode);mutate(state,selectedNode);applyEditorTransform(selectedNode);updateEditorToolbar();updateMini();statusEl.textContent='وضعیت: '+label;
+}
+document.getElementById('editorDuplicate').onclick=()=>{
+ if(!selectedNode||!selectedNode.isConnected)return;
+ snapshot();
+ const original=selectedNode,state=editorState(original),copy=original.cloneNode(true);
+ const next={...state,dx:state.dx+14,dy:state.dy+14};editorStates.set(copy,next);
+ original.parentNode.insertBefore(copy,original.nextSibling);applyEditorTransform(copy);selectEditorNode(copy);updateMini();
+ statusEl.textContent='وضعیت: عنصر انتخاب‌شده تکثیر شد';
+};
+document.getElementById('editorDelete').onclick=()=>{
+ if(!selectedNode||!selectedNode.isConnected)return;
+ snapshot();selectedNode.remove();clearEditorSelection();updateMini();statusEl.textContent='وضعیت: عنصر انتخاب‌شده حذف شد';
+};
+document.getElementById('editorFront').onclick=()=>editSelected('عنصر به جلوی لایه‌ها منتقل شد',(state,node)=>design.append(node));
+document.getElementById('editorBack').onclick=()=>editSelected('عنصر به پشت لایه‌ها منتقل شد',(state,node)=>design.insertBefore(node,design.firstChild));
+document.getElementById('editorRotateLeft').onclick=()=>editSelected('چرخش ۱۵ درجه به چپ انجام شد',state=>state.rotation-=15);
+document.getElementById('editorRotateRight').onclick=()=>editSelected('چرخش ۱۵ درجه به راست انجام شد',state=>state.rotation+=15);
+document.getElementById('editorFlipH').onclick=()=>editSelected('قرینه‌سازی افقی انجام شد',state=>state.sx*=-1);
+document.getElementById('editorFlipV').onclick=()=>editSelected('قرینه‌سازی عمودی انجام شد',state=>state.sy*=-1);
+document.getElementById('editorScaleUp').onclick=()=>editSelected('اندازه عنصر ۱۰ درصد افزایش یافت',state=>{state.sx=Math.max(-8,Math.min(8,state.sx*1.1));state.sy=Math.max(-8,Math.min(8,state.sy*1.1))});
+document.getElementById('editorScaleDown').onclick=()=>editSelected('اندازه عنصر ۱۰ درصد کاهش یافت',state=>{state.sx=Math.abs(state.sx)*.9*Math.sign(state.sx||1);state.sy=Math.abs(state.sy)*.9*Math.sign(state.sy||1)});
+document.getElementById('editorDeselect').onclick=clearEditorSelection;
+document.addEventListener('keydown',event=>{
+ if(!selectedNode||!selectedNode.isConnected||event.altKey||event.ctrlKey||event.metaKey)return;
+ if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
+ if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();document.getElementById('editorDelete').click()}
+ if(event.key==='Escape')clearEditorSelection();
+});
+const editorObserver=new MutationObserver(()=>{if(selectedNode&&!design.contains(selectedNode))clearEditorSelection()});
+editorObserver.observe(design,{childList:true,subtree:true});
+updateEditorToolbar();
+
 document.getElementById('addRect').onclick=()=>{const x=+prompt('فاصله از چپ (mm)','80'),y=+prompt('فاصله از بالا (mm)','60'),w=+prompt('عرض مستطیل (mm)','200'),h=+prompt('ارتفاع مستطیل (mm)','120');if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return;snapshot();design.append(el('rect',{x,y,width:w,height:h,fill:'none',stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: مستطیل دلخواه اضافه شد'};
 document.getElementById('addCircle').onclick=()=>{const cx=+prompt('مرکز دایره از چپ (mm)','300'),cy=+prompt('مرکز دایره از بالا (mm)','200'),r=+prompt('شعاع (mm)','60');if(![cx,cy,r].every(Number.isFinite)||r<=0)return;snapshot();design.append(el('circle',{cx,cy,r,fill:'none',stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: دایره اضافه شد'};
 document.getElementById('addLine').onclick=()=>{const x1=+prompt('X شروع (mm)','80'),y1=+prompt('Y شروع (mm)','80'),x2=+prompt('X پایان (mm)','300'),y2=+prompt('Y پایان (mm)','180');if(![x1,y1,x2,y2].every(Number.isFinite))return;snapshot();design.append(el('line',{x1,y1,x2,y2,stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: خط اضافه شد'};
@@ -509,7 +656,7 @@ function makeReliefGeometry(w,h,depth,widthMm,heightMm){
 function update3DTexture(){
  if(!threeReady)return;
  paintStone();
- const source=document.getElementById('drawing').cloneNode(true);
+ const source=document.getElementById('drawing').cloneNode(true);source.querySelectorAll('[data-editor-ui]').forEach(node=>node.remove());
  source.setAttribute('xmlns','http://www.w3.org/2000/svg');source.setAttribute('width','1024');source.setAttribute('height','1024');source.setAttribute('preserveAspectRatio','none');
  const data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(source));
  const img=new Image();
