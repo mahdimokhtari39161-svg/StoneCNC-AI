@@ -27,5 +27,7 @@ jobs:
           node --check toolpath-core.js
           node --check toolpath-engine.js
           node --check relief-core.mjs
+          node --check vector-solid-core.mjs
+          node --check vector-solid-viewer.mjs
       - name: Run geometry tests
         run: npm test

@@ -1,7 +1,7 @@
 # StoneCNC AI
 
 **Intelligent Stone Design & CNC Workflow**  
-Version 0.6.0 · Persian RTL web application
+Version 0.8.0 · Persian RTL web application
 
 ## Current capabilities
 
@@ -10,8 +10,8 @@ Version 0.6.0 · Persian RTL web application
 - SVG export and preliminary DXF geometry export for supported SVG elements.
 - Groq-powered vector design generation, refinement, variations and technical assistance through a Render-hosted Node.js API.
 - API key kept on the server in Render environment variables; it is not stored in the browser UI.
-- Three.js conceptual 3D stone and relief preview.
-- Binary STL relief mesh export for further inspection in Rhino or another 3D/CAD tool.
+- Three.js 3D solids generated directly from closed vector contours and open vector strokes; no forced rectangular backing plate.
+- Binary STL export of the same vector-derived solid geometry shown in the 3D viewer, scaled in millimetres.
 - Engineering CAM setup record with machine, controller, axis, work-coordinate, tool and feed fields.
 - Local CAM draft persistence, readiness report, JSON setup export and text report export.
 - Machine identity, axis compatibility, work coordinate system and tool type start in an explicit unknown state and must be selected by the operator.
@@ -44,7 +44,7 @@ This release is a design and engineering-setup foundation, **not a production CA
 - It does not connect directly to or control a CNC machine.
 - Listed controller families are identification choices, not verified post-processors.
 - CAM JSON and text exports are setup records only. They must never be sent to a controller as machine code.
-- STL output is a geometric relief mesh for further CAD/CAM inspection; it is not a validated machining strategy.
+- STL output contains extruded vector-derived solids for CAD inspection; it is not a validated machining strategy or machine-ready CAM file.
 - DXF export supports selected 2D SVG geometry and may approximate curves. Unsupported or transformed elements need inspection in a CAD application.
 - Before machining, verify exact machine make/model, controller model and firmware, axis configuration, tool and stone compatibility, workholding, work origin, machine limits, CAM simulation and controller-specific post-processor output.
 
@@ -126,3 +126,15 @@ The 3D preview is a 2.5D height-field representation, not a full sculpting or ma
 - Selection outlines are editor-only and are removed from project, SVG and 3D-relief output.
 
 The editor transforms vector elements/groups in 2D. It does not yet provide node-level Bézier handle editing or robust boolean union/subtraction.
+
+
+## Phase 0.8 — Vector-to-solid 3D model
+
+- Converts closed vector contours into extruded solid geometry.
+- Detects nested contours as through-holes; deeper nested contours become separate solid islands.
+- Converts open vector strokes into extruded ribbons using their stroke width.
+- Uses the entered width, height and thickness in millimetres.
+- The viewer displays vector-derived objects themselves: no rectangular support slab and no bitmap image painted onto a box.
+- STL export is generated from the same 3D model group shown in the viewer.
+- Raster images and SVG text nodes are not automatically converted into geometry; image-only designs show a warning instead of a fake solid.
+- Overlapping solids are not automatically Boolean-unioned. Inspect the mesh in CAD/Rhino and validate it in CAM before machining.
