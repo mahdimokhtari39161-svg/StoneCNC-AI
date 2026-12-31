@@ -96,7 +96,7 @@
     return {paths,warnings,sourceW,sourceH};
   }
   function addPathPreview(path,toolDiameter){
-    const pointString=path.points.map(p=>p.x.toFixed(3)+","+p.y.toFixed(3)).join(" "),color=path.safe?"#1aa78f":"#d64e42";
+    const pointString=path.points.map(p=>p.x.toFixed(3)+","+p.y.toFixed(3)).join(" "),color=path.compensationError?"#d64e42":path.safe?"#1aa78f":"#d64e42";
     preview.append(
       svgEl("polyline",{points:pointString,fill:"none",stroke:color,"stroke-width":toolDiameter,"stroke-linecap":"round","stroke-linejoin":"round",opacity:0.23}),
       svgEl("polyline",{points:pointString,fill:"none",stroke:color,"stroke-width":Math.max(0.65,toolDiameter*0.09),"stroke-linecap":"round","stroke-linejoin":"round"})
@@ -132,6 +132,7 @@
       width_mm:width,height_mm:height,stockThickness_mm:thickness,depth_mm:depth,toolDiameter_mm:tool,
       clearance_mm:Number($("pathClearance").value||0),
       stepDown_mm:$("pathStepDown").value===""?null:Number($("pathStepDown").value),
+      compensationMode:$("pathCompensation").value,
       paths:extracted.paths,sourceWarnings:extracted.warnings
     });
     plan.sourceViewBox={width:extracted.sourceW,height:extracted.sourceH};plan.previewOnly=true;lastPlan=plan;
@@ -142,6 +143,7 @@
       "\nتعداد مسیر: "+m.pathCount+"  |  طول مرکز مسیر: "+m.totalCenterlineLength_mm+" mm"+
       "\nمسیرهای داخل حاشیه: "+m.safePathCount+"  |  مسیرهای دارای تداخل با حاشیه قطعه: "+m.blockedPathCount+
       (plan.operation.depthPasses!==null?"  |  تعداد پاس عمق نظری: "+plan.operation.depthPasses:"")+
+      "\nجبران ابزار: "+({centerline:"روی خط طرح",inside:"داخل مسیر بسته",outside:"خارج مسیر بسته"}[plan.tool.compensationMode]||"نامشخص")+
       "\nوضعیت ماشین: هیچ G-code تولید نشده است.";
     $("camStatus").textContent=plan.status==="blocked"?"وضعیت: پیش‌نمایش مسیر دارای مانع هندسی است":"وضعیت: فقط پیش‌نمایش هندسی مسیر ابزار";
   }
@@ -159,7 +161,7 @@
   buildButton.addEventListener("click",build);
   $("clearToolpathPreview").addEventListener("click",clear);
   exportButton.addEventListener("click",downloadPlan);
-  ["width","height","thickness","depth","tool","pathClearance","pathStepDown"].forEach(id=>$(id).addEventListener("input",markStale));
+  ["width","height","thickness","depth","tool","pathClearance","pathStepDown","pathCompensation"].forEach(id=>$(id).addEventListener("input",markStale));
   const observer=new MutationObserver(markStale);observer.observe(design,{childList:true,subtree:true,attributes:true,characterData:true});
   resetPreview();
   window.StoneCncToolpath=Object.freeze({getLastPlan:()=>lastPlan,buildPreview:build,clearPreview:clear});

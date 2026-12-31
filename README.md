@@ -1,7 +1,7 @@
 # StoneCNC AI
 
 **Intelligent Stone Design & CNC Workflow**  
-Version 0.4.1 · Persian RTL web application
+Version 0.5.0 · Persian RTL web application
 
 ## Current capabilities
 
@@ -72,3 +72,19 @@ This is **not a production toolpath generator**. It follows existing vector geom
 - Supports transformed decorative petals and nested groups in parametric and AI-generated drawings.
 - Unsupported or malformed transform syntax is reported and excluded instead of being guessed.
 - Adds unit tests for transform parsing, composition, centered rotation and scaling.
+
+
+## Phase 0.5 — 2D cutter-radius compensation preview
+
+- Adds centerline, inside-contour and outside-contour preview modes.
+- Applies a 2D polyline offset to closed contours using half the entered cutter diameter.
+- Keeps user-entered edge clearance separate from cutter-radius compensation.
+- Uses bounded miter joins and bevel fallback for excessively long corners.
+- Checks original and offset contours for self-intersections and collapsed inward contours.
+- Keeps open paths on the centerline and reports that inside/outside compensation is undefined for them.
+- Stores compensation mode and distance in the JSON preview report.
+- Adds automated tests for square inside/outside offsets, collapsed contours, self-intersection and open paths.
+
+### Explicit limits of Phase 0.5
+
+This is a **2D geometric compensation preview**, not a production cutter-compensation engine. It does not perform robust polygon boolean cleanup, offset all spline/NURBS curves natively, pocket clearing, lead-in/out, entry ramps, tabs, fixture collision detection, machine travel-limit checks or controller-specific cutter compensation. Complex or narrow offsets are rejected rather than automatically repaired. No G-code is generated.

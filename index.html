@@ -183,6 +183,13 @@
     <h3>پیش‌نمایش مسیر ابزار · فاز ۰٫۴</h3>
     <p class="muted">مسیر مرکز ابزار از روی خطوط برداری طرح استخراج می‌شود. طول مسیر، حاشیه ابزار تا لبه قطعه و عمق بررسی می‌شوند.</p>
     <div class="cam-grid">
+      <label class="muted">جبران شعاع ابزار
+        <select class="field" id="pathCompensation">
+          <option value="centerline">روی خط طرح (بدون جبران)</option>
+          <option value="inside">داخل مسیر بسته</option>
+          <option value="outside">خارج مسیر بسته</option>
+        </select>
+      </label>
       <label class="muted">فاصله اضافه از لبه قطعه (mm)
         <input class="field" id="pathClearance" type="number" min="0" step="0.5" value="0">
       </label>
@@ -201,11 +208,11 @@
     </svg>
     <div class="toolpath-summary" id="toolpathSummary" data-state="idle" aria-live="polite">وضعیت: هنوز مسیر ابزار استخراج نشده است.</div>
     <ul class="toolpath-details" id="toolpathDetails"></ul>
-    <p class="toolpath-small">محدودیت مهم: این نسخه مسیر مرکز ابزار را روی خط طرح نشان می‌دهد؛ جبران شعاع ابزار، مهار قطعه، فیکسچرها، محدوده محورها، ارتفاع ایمن و حرکت‌های واقعی ماشین را محاسبه نمی‌کند. این خروجی G-code نیست و نباید به کنترلر ارسال شود.</p>
+    <p class="toolpath-small">محدودیت مهم: این نسخه مسیر مرکز ابزار را روی خط طرح نشان می‌دهد؛ جبران شعاع ابزار دوبعدی برای مسیرهای بسته به‌صورت هندسی محاسبه می‌شود؛ مهار قطعه، فیکسچرها، محدوده محورها، ارتفاع ایمن و حرکت‌های واقعی ماشین هنوز بررسی نمی‌شوند. این خروجی G-code نیست و نباید به کنترلر ارسال شود.</p>
   </section>
 
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.4.1 — Engineering CAM Foundation</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.5.0 — Engineering CAM Foundation</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -223,7 +230,7 @@ function setSize(){const w=Math.max(10,+document.getElementById('width').value||
 document.getElementById('width').onchange=setSize;document.getElementById('height').onchange=setSize;
 function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
 function download(name,content,type){const blob=new Blob([content],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-function project(){return {app:'StoneCNC AI',version:'0.4.1',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
+function project(){return {app:'StoneCNC AI',version:'0.5.0',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
 document.getElementById('save').onclick=()=>{download('stonecnc-project.json',JSON.stringify(project(),null,2),'application/json');statusEl.textContent='وضعیت: پروژه ذخیره شد'};
 document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',svg.outerHTML,'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
 document.getElementById('exportDxf').onclick=()=>{

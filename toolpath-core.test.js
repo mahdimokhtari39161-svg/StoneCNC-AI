@@ -67,3 +67,43 @@ test("rejects unsupported or malformed SVG transforms",()=>{
   assert.equal(core.parseTransform("rotate(nope)"),null);
   assert.equal(core.parseTransform("perspective(30)"),null);
 });
+
+test("offsets a closed square inward by the tool radius",()=>{
+  const square=[{x:100,y:100},{x:200,y:100},{x:200,y:200},{x:100,y:200},{x:100,y:100}];
+  const result=core.offsetClosedPath(square,5,"inside");
+  assert.ok(result.points);
+  assert.deepEqual(core.boundsOf(result.points),{minX:105,minY:105,maxX:195,maxY:195});
+});
+test("offsets a closed square outward by the tool radius",()=>{
+  const square=[{x:100,y:100},{x:200,y:100},{x:200,y:200},{x:100,y:200},{x:100,y:100}];
+  const result=core.offsetClosedPath(square,5,"outside");
+  assert.ok(result.points);
+  assert.deepEqual(core.boundsOf(result.points),{minX:95,minY:95,maxX:205,maxY:205});
+});
+test("rejects an inward offset that collapses a narrow closed shape",()=>{
+  const narrow=[{x:100,y:100},{x:110,y:100},{x:110,y:110},{x:100,y:110},{x:100,y:100}];
+  const result=core.offsetClosedPath(narrow,6,"inside");
+  assert.ok(result.error);
+});
+test("rejects self-intersecting source contours",()=>{
+  const bow=[{x:100,y:100},{x:200,y:200},{x:100,y:200},{x:200,y:100},{x:100,y:100}];
+  const result=core.offsetClosedPath(bow,3,"inside");
+  assert.match(result.error,/خودتقاطع/);
+});
+test("applies cutter compensation and records the selected mode",()=>{
+  const square={id:"sq",label:"square",closed:true,sourceType:"polygon",points:[
+    {x:100,y:100},{x:200,y:100},{x:200,y:200},{x:100,y:200},{x:100,y:100}
+  ]};
+  const result=core.analyze({...base,toolDiameter_mm:10,clearance_mm:0,compensationMode:"inside",paths:[square]});
+  assert.equal(result.tool.compensationMode,"inside");
+  assert.equal(result.tool.compensationDistance_mm,5);
+  assert.equal(result.paths[0].compensationApplied,true);
+  assert.equal(result.paths[0].safe,true);
+  assert.deepEqual(result.paths[0].bounds,{minX:105,minY:105,maxX:195,maxY:195});
+  assert.equal(result.gcodeGenerated,false);
+});
+test("does not infer inside/outside for open paths",()=>{
+  const result=core.analyze({...base,compensationMode:"inside"});
+  assert.equal(result.paths[0].compensationApplied,false);
+  assert.ok(result.warnings.some(message=>message.includes("باز است")));
+});
