@@ -70,6 +70,11 @@
 .editor-toolbar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .editor-toolbar-head strong{font-size:12px;color:#f1d6a8}
 .editor-tool-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.editor-list-label{display:flex;align-items:center;gap:8px;width:100%;color:#c6d1db;font-size:11px}
+.editor-list-label .field{max-width:420px;padding:8px;font-size:11px}
+.editor-list-label .field:disabled{opacity:.45}
+@media(max-width:520px){.editor-list-label{align-items:stretch;flex-direction:column}.editor-list-label .field{max-width:none;width:100%}}
+
 .editor-tool-buttons button{font-size:10px;padding:8px 9px;min-width:75px}
 .editor-tool-buttons button:disabled{opacity:.35;cursor:not-allowed}
 .editor-help{margin:0;color:#9aabba;font-size:10px;line-height:1.7}
@@ -88,6 +93,11 @@
     <strong>ویرایشگر اجزای برداری</strong>
     <span id="editorSelectionInfo" class="muted">برای انتخاب، روی یکی از اجزای طرح کلیک کنید.</span>
   </div>
+  <label class="editor-list-label" for="editorElementList">انتخاب جزء از فهرست
+    <select id="editorElementList" class="field" disabled aria-label="انتخاب یک جزء برداری از فهرست">
+      <option value="">هنوز طرحی روی میز نیست</option>
+    </select>
+  </label>
   <div class="editor-tool-buttons">
     <button id="editorDuplicate" disabled>تکثیر</button>
     <button id="editorDelete" disabled>حذف</button>
@@ -306,6 +316,7 @@ function markSelectable(node,label){
  node.setAttribute('role','button');
  node.setAttribute('aria-label',label||('انتخاب عنصر برداری '+node.tagName.toLowerCase()));
  node.style.cursor='move';
+ if(typeof registerSelectableNode==='function')registerSelectableNode(node);
  return node;
 }
 function markAllSelectable(){[...design.children].forEach((node,i)=>markSelectable(node,node.getAttribute('aria-label')||('جزء برداری '+(i+1))))}
@@ -369,6 +380,37 @@ document.getElementById('redo').onclick=()=>{if(!future.length)return;history.pu
 
 const editorOverlay=document.getElementById('editorOverlay'),selectionBox=document.getElementById('selectionBox');
 const editorButtons=['editorDuplicate','editorDelete','editorFront','editorBack','editorRotateLeft','editorRotateRight','editorFlipH','editorFlipV','editorScaleUp','editorScaleDown','editorDeselect'].map(id=>document.getElementById(id));
+const editorElementList=document.getElementById('editorElementList');
+const editorNodeIds=new WeakMap();
+const editorNodes=new Map();
+let nextEditorNodeId=1;
+function registerSelectableNode(node){
+ let id=editorNodeIds.get(node);
+ if(!id){id=String(nextEditorNodeId++);editorNodeIds.set(node,id)}
+ editorNodes.set(id,node);
+ return id;
+}
+function syncEditorElementList(){
+ if(!editorElementList)return;
+ editorNodes.clear();
+ editorElementList.replaceChildren();
+ const placeholder=document.createElement('option');
+ placeholder.value='';
+ placeholder.textContent=design.children.length?'انتخاب یک جزء برداری…':'هنوز طرحی روی میز نیست';
+ editorElementList.append(placeholder);
+ [...design.children].forEach((node,index)=>{
+  markSelectable(node,node.getAttribute('aria-label')||('جزء برداری '+(index+1)));
+  const id=registerSelectableNode(node);
+  const option=document.createElement('option');
+  option.value=id;
+  option.textContent=node.getAttribute('aria-label')||('جزء '+(index+1)+' · '+node.tagName.toLowerCase());
+  editorElementList.append(option);
+ });
+ editorElementList.disabled=design.children.length===0;
+ const selectedId=selectedNode&&selectedNode.isConnected?registerSelectableNode(selectedNode):'';
+ editorElementList.value=selectedId||'';
+}
+
 const editorStates=new WeakMap();
 let selectedNode=null,editorDrag=null;
 function directDesignChild(node){
@@ -406,7 +448,8 @@ function updateEditorToolbar(){
  const active=Boolean(selectedNode&&selectedNode.isConnected);
  editorButtons.forEach(button=>{button.disabled=!active});
  const name=selectedNode?selectedNode.tagName.toLowerCase():'';
- document.getElementById('editorSelectionInfo').textContent=active?'عنصر انتخاب‌شده: '+name+' · برای جابه‌جایی بکشید':'برای انتخاب، روی یکی از اجزای طرح کلیک کنید.';
+ document.getElementById('editorSelectionInfo').textContent=active?((selectedNode.getAttribute('aria-label')||('عنصر '+name))+' · برای جابه‌جایی بکشید'):'برای انتخاب، روی طرح کلیک کنید یا از فهرست بالا یک جزء را برگزینید.';
+ syncEditorElementList();
  updateEditorOverlay();
 }
 function clearEditorSelection(){
@@ -471,6 +514,11 @@ document.getElementById('editorFlipV').onclick=()=>editSelected('قرینه‌س
 document.getElementById('editorScaleUp').onclick=()=>editSelected('اندازه عنصر ۱۰ درصد افزایش یافت',state=>{state.sx=Math.max(-8,Math.min(8,state.sx*1.1));state.sy=Math.max(-8,Math.min(8,state.sy*1.1))});
 document.getElementById('editorScaleDown').onclick=()=>editSelected('اندازه عنصر ۱۰ درصد کاهش یافت',state=>{state.sx=Math.abs(state.sx)*.9*Math.sign(state.sx||1);state.sy=Math.abs(state.sy)*.9*Math.sign(state.sy||1)});
 document.getElementById('editorDeselect').onclick=clearEditorSelection;
+editorElementList.addEventListener('change',()=>{
+ const node=editorNodes.get(editorElementList.value);
+ if(node&&node.isConnected)selectEditorNode(node);
+});
+
 document.addEventListener('keydown',event=>{
  if(!selectedNode||!selectedNode.isConnected||event.altKey||event.ctrlKey||event.metaKey)return;
  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
@@ -482,6 +530,7 @@ const editorObserver=new MutationObserver(records=>{
   if(node.nodeType===1&&node.parentNode===design)markSelectable(node);
  }));
  if(selectedNode&&!design.contains(selectedNode))clearEditorSelection();
+ syncEditorElementList();
 });
 editorObserver.observe(design,{childList:true,subtree:true});
 design.addEventListener('click',event=>{
