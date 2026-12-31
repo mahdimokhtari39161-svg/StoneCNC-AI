@@ -173,6 +173,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && url.pathname === "/api/ai") {
     if (!allowed) return send(res, 403, { error: "Origin is not allowed." });
+    const ip = req.socket.remoteAddress || "unknown";
+    if (rateLimited(ip)) return send(res, 429, { error: "تعداد درخواست‌ها زیاد است؛ یک دقیقه دیگر دوباره امتحان کنید." });
     if (!process.env.GROQ_API_KEY) return send(res, 503, { error: "کلید Groq هنوز روی سرور تنظیم نشده است." });
     let raw = "";
     for await (const chunk of req) {
