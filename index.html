@@ -87,7 +87,7 @@
 </div>
 <div id="aiDesignStatus" class="ai-status" aria-live="polite">شرح را بنویسید یا یکی از ایده‌های آماده را انتخاب کنید؛ طرح برداری در همین صفحه ساخته می‌شود.</div>
 <div id="aiDesignResult" class="ai-result" hidden>
-<div class="ai-result-head"><strong id="aiDesignTitle">طرح تولیدشده</strong><span class="pill" id="aiElementCount">۰ عنصر</span></div>
+<div class="ai-result-head"><strong id="aiDesignTitle">طرح تولیدشده</strong><span class="pill" id="aiElementCount">۰ عنصر</span><span class="pill" id="aiDesignModel">Groq AI</span></div>
 <p class="ai-meta" id="aiDesignConcept"></p>
 <svg id="aiDesignDrawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح تولیدشده با هوش مصنوعی"></svg>
 <div class="ai-result-actions"><button class="primary" id="applyAiReplace">جایگزینی طرح فعلی</button><button id="applyAiAppend">افزودن به طرح فعلی</button></div>
@@ -355,10 +355,11 @@ async function requestAIDesign(mode){
   if(!data.design||!Array.isArray(data.design.elements))throw new Error('پاسخ هندسی معتبر دریافت نشد.');
   lastAIDesign=data.design;
   renderAIDesignPreview(lastAIDesign);
-  aiDesignStatus.textContent='طرح ساخته شد. ابتدا پیش‌نمایش را بررسی کنید؛ سپس آن را جایگزین یا به طرح فعلی اضافه کنید.';
+  document.getElementById('aiDesignModel').textContent=data.fallback?'موتور هندسی داخلی':('مدل: '+(data.model||'Groq AI'));
+  aiDesignStatus.textContent=data.fallback?(data.warning||'طرح پارامتریک داخلی ساخته شد؛ پس از بررسی می‌توانید آن را اعمال کنید.'):'طرح هوشمند ساخته شد. ابتدا پیش‌نمایش را بررسی کنید؛ سپس آن را جایگزین یا به طرح فعلی اضافه کنید.';
   statusEl.textContent='وضعیت: طرح برداری با هوش مصنوعی تولید شد';
  }catch(error){
-  aiDesignStatus.textContent='تولید طرح ناموفق بود: '+error.message+' — اتصال سرور و وضعیت کلید Groq را بررسی کنید.';
+  aiDesignStatus.textContent='تولید طرح ناموفق بود: '+error.message+' — وضعیت سرور و اتصال Groq را بررسی کنید.';
  }finally{aiDesignButtons.forEach(b=>b.disabled=false)}
 }
 document.getElementById('generateDesign').addEventListener('click',()=>requestAIDesign('generate'));
