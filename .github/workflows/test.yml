@@ -29,5 +29,6 @@ jobs:
           node --check relief-core.mjs
           node --check vector-solid-core.mjs
           node --check vector-solid-viewer.mjs
+          node scripts/check-inline-scripts.mjs
       - name: Run geometry tests
         run: npm test
