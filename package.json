@@ -1,8 +1,8 @@
 {
   "name": "stonecnc-ai",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
-  "description": "Stone design workspace with AI, geometric toolpath preview and professional design controls and 2D cutter compensation analysis",
+  "description": "Stone design workspace with AI, visible 2.5D relief and physically scaled STL export",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"

@@ -263,7 +263,7 @@
   </section>
 
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.5.0 — Engineering CAM Foundation</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.6.1 — Engineering CAM Foundation</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -281,7 +281,7 @@ function setSize(){const w=Math.max(10,+document.getElementById('width').value||
 document.getElementById('width').onchange=setSize;document.getElementById('height').onchange=setSize;
 function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
 function download(name,content,type){const blob=new Blob([content],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-function project(){return {app:'StoneCNC AI',version:'0.5.0',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
+function project(){return {app:'StoneCNC AI',version:'0.6.1',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
 document.getElementById('save').onclick=()=>{download('stonecnc-project.json',JSON.stringify(project(),null,2),'application/json');statusEl.textContent='وضعیت: پروژه ذخیره شد'};
 document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',svg.outerHTML,'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
 document.getElementById('exportDxf').onclick=()=>{
@@ -470,9 +470,10 @@ updateMini();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
+import * as ReliefCore from './relief-core.mjs';
 const threeHost=document.getElementById('threeHost'),threeLoading=document.getElementById('threeLoading'),threeView=document.getElementById('threeView'),canvas2d=document.getElementById('canvas');
 const view2d=document.getElementById('view2d'),view3d=document.getElementById('view3d'),viewStatus=document.getElementById('viewStatus');
-let THREE,OrbitControls,renderer,scene,camera,controls,slab,baseSlab,topMaterial,topTexture,bumpTexture,stoneCanvas,reliefCanvas,stoneCtx,reliefCtx,threeReady=false,frameId=null,reliefGeometry=null,reliefMesh=null;
+let THREE,OrbitControls,renderer,scene,camera,controls,slab,baseSlab,topMaterial,hiddenTopMaterial,topTexture,bumpTexture,stoneCanvas,reliefCanvas,stoneCtx,reliefCtx,threeReady=false,frameId=null,reliefGeometry=null,reliefMesh=null;
 let resizeObserver=null,lastReliefPixels=null,lastReliefCols=0,lastReliefRows=0,sideMesh=null,sideMaterial=null;
 function say3dError(message){threeLoading.style.display='grid';threeLoading.textContent=message;viewStatus.textContent='خطا در بارگذاری سه‌بعدی';}
 function makeStoneTexture(){
@@ -492,23 +493,15 @@ function readReliefPixels(){
  const img=reliefCtx.getImageData(0,0,1024,1024);
  lastReliefPixels=img.data;lastReliefCols=1024;lastReliefRows=1024;
 }
-function makeReliefGeometry(w,h,depth){
+function makeReliefGeometry(w,h,depth,widthMm,heightMm){
  if(!lastReliefPixels)return null;
- const cols=161,rows=Math.max(81,Math.round(160*h/w)+1),verts=[],uvs=[],indices=[];
- const operation=document.getElementById('operation').value;
- const isRaised=operation==='نقش برجسته';
- const reliefMm=Math.max(.2,Math.min(25,+document.getElementById('depth').value||5));
- const reliefScale=reliefMm/w*4;
- const baseZ=depth/2+.003;
- for(let y=0;y<rows;y++){
-  for(let x=0;x<cols;x++){
-   const u=x/(cols-1),v=y/(rows-1),px=Math.min(1023,Math.round(u*1023)),py=Math.min(1023,Math.round(v*1023)),i=(py*1024+px)*4;
-   const lum=(lastReliefPixels[i]*.299+lastReliefPixels[i+1]*.587+lastReliefPixels[i+2]*.114);
-   const ink=Math.max(0,Math.min(1,(225-lum)/150));
-   const amount=isRaised?ink:-ink;
-   const z=baseZ+amount*reliefScale;
-   verts.push((u-.5)*(w-.055),(0.5-v)*(h-.055),z);uvs.push(u,1-v);
-  }
+ const {cols,rows}=ReliefCore.gridFor(widthMm,heightMm,320),verts=[],uvs=[],indices=[];
+ const isRaised=document.getElementById('operation').value==='نقش برجسته';
+ const reliefMm=Math.max(.2,Math.min(25,+document.getElementById('depth').value||5)),baseZ=depth/2+.0001;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const u=x/(cols-1),v=y/(rows-1),ink=ReliefCore.sampleInk(lastReliefPixels,u,v,1024,1024,1);
+  const z=baseZ+ReliefCore.reliefOffsetWorld(ink,isRaised,reliefMm,widthMm,w);
+  verts.push((u-.5)*(w-.055),(0.5-v)*(h-.055),z);uvs.push(u,1-v);
  }
  for(let y=0;y<rows-1;y++)for(let x=0;x<cols-1;x++){const a=y*cols+x,b=a+1,c=a+cols,d=c+1;indices.push(a,c,b,b,c,d)}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();return geo;
@@ -539,12 +532,12 @@ function resize3D(){if(!renderer||!threeHost.clientWidth)return;const w=threeHos
 function rebuildReliefSurface(){
  if(!threeReady||!slab||!lastReliefPixels)return;
  const widthMm=Math.max(10,+document.getElementById('width').value||600),heightMm=Math.max(10,+document.getElementById('height').value||400),thickMm=Math.max(5,+document.getElementById('thickness').value||30);
- const w=4,h=4*heightMm/widthMm,depth=Math.max(.055,Math.min(.38,thickMm/100));
- const next=makeReliefGeometry(w,h,depth);if(!next)return;
+ const w=4,h=4*heightMm/widthMm,depth=ReliefCore.mmToWorld(thickMm,widthMm,w);
+ const next=makeReliefGeometry(w,h,depth,widthMm,heightMm);if(!next)return;
  if(reliefMesh){slab.remove(reliefMesh);reliefMesh.geometry.dispose()}
  if(sideMesh){slab.remove(sideMesh);sideMesh.geometry.dispose()}
  reliefGeometry=next;reliefMesh=new THREE.Mesh(next,topMaterial);reliefMesh.castShadow=true;reliefMesh.receiveShadow=true;slab.add(reliefMesh);
- const pos=next.getAttribute('position'),cols=161,rows=Math.max(81,Math.round(160*h/w)+1),bottomZ=-depth/2,sideVerts=[];
+ const pos=next.getAttribute('position'),{cols,rows}=ReliefCore.gridFor(widthMm,heightMm,320),bottomZ=-depth/2,sideVerts=[];
  const addSide=(a,b)=>{const A=[pos.getX(a),pos.getY(a),pos.getZ(a)],B=[pos.getX(b),pos.getY(b),pos.getZ(b)],Ab=[A[0],A[1],bottomZ],Bb=[B[0],B[1],bottomZ];sideVerts.push(...A,...B,...Bb,...A,...Bb,...Ab)};
  for(let x=0;x<cols-1;x++){addSide(x,x+1);addSide((rows-1)*cols+x+1,(rows-1)*cols+x)}
  for(let y=0;y<rows-1;y++){addSide((y+1)*cols,y*cols);addSide(y*cols+cols-1,(y+1)*cols+cols-1)}
@@ -554,12 +547,14 @@ function rebuildReliefSurface(){
 function buildSlab(){
  if(!threeReady)return;
  const widthMm=Math.max(10,+document.getElementById('width').value||600),heightMm=Math.max(10,+document.getElementById('height').value||400),thickMm=Math.max(5,+document.getElementById('thickness').value||30);
- const w=4,h=4*heightMm/widthMm,depth=Math.max(.055,Math.min(.38,thickMm/100));
+ const w=4,h=4*heightMm/widthMm,depth=ReliefCore.mmToWorld(thickMm,widthMm,w);
  if(slab){scene.remove(slab);slab.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
  sideMaterial=new THREE.MeshStandardMaterial({color:0xb8a58b,roughness:.78,metalness:.02,side:THREE.DoubleSide});
  slab=new THREE.Group();slab.rotation.x=0;scene.add(slab);
  // A visible solid stone body is created immediately; the detailed relief overlays it after the SVG texture loads.
- const baseMaterials=[sideMaterial,sideMaterial,sideMaterial,sideMaterial,topMaterial,sideMaterial];
+ // The relief mesh is the only visible top skin; the support box lid must not cover engraved cuts.
+ hiddenTopMaterial=new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false});
+ const baseMaterials=[sideMaterial,sideMaterial,sideMaterial,sideMaterial,hiddenTopMaterial,sideMaterial];
  baseSlab=new THREE.Mesh(new THREE.BoxGeometry(w-.055,h-.055,depth),baseMaterials);
  baseSlab.position.set(0,0,0);baseSlab.castShadow=true;baseSlab.receiveShadow=true;slab.add(baseSlab);
  controls.target.set(0,0,0);const maxDim=Math.max(w,h);camera.position.set(maxDim*1.18,-maxDim*1.45,maxDim*2.05);camera.up.set(0,0,1);camera.lookAt(0,0,0);controls.update();
@@ -605,17 +600,19 @@ const designObserver=new MutationObserver(()=>{if(threeReady&&!threeView.hidden)
 window.addEventListener('resize',resize3D);
 function exportBinarySTL(){
  if(!threeReady||!lastReliefPixels){alert('ابتدا نمای سه‌بعدی را باز کنید تا مدل ساخته شود.');return}
- const w=4,h=4*(+document.getElementById('height').value||400)/(+document.getElementById('width').value||600),thick=Math.max(.055,Math.min(.38,(+document.getElementById('thickness').value||30)/150));
- const cols=161,rows=Math.max(81,Math.round(160*h/w)+1),base=-thick/2,topBase=thick/2;
- const raised=document.getElementById('operation').value==='نقش برجسته',relief=Math.max(.2,Math.min(25,+document.getElementById('depth').value||5))/(+document.getElementById('width').value||600)*4;
- const zAt=(x,y)=>{const px=Math.min(1023,Math.round(x/(cols-1)*1023)),py=Math.min(1023,Math.round(y/(rows-1)*1023)),i=(py*1024+px)*4,p=lastReliefPixels,lum=p[i]*.299+p[i+1]*.587+p[i+2]*.114,ink=Math.max(0,Math.min(1,(225-lum)/150)),v=raised?ink:1-ink;return topBase+.003+v*relief};
+ const widthMm=Math.max(10,+document.getElementById('width').value||600),heightMm=Math.max(10,+document.getElementById('height').value||400);
+ const thickMm=Math.max(5,+document.getElementById('thickness').value||30),depthMm=Math.max(.2,Math.min(25,+document.getElementById('depth').value||5));
+ const w=4,h=4*heightMm/widthMm,unitScale=widthMm/w,thick=ReliefCore.mmToWorld(thickMm,widthMm,w);
+ const {cols,rows}=ReliefCore.gridFor(widthMm,heightMm,320),base=-thick/2,topBase=thick/2;
+ const raised=document.getElementById('operation').value==='نقش برجسته';
+ const zAt=(x,y)=>{const u=x/(cols-1),v=y/(rows-1),ink=ReliefCore.sampleInk(lastReliefPixels,u,v,1024,1024,1);return topBase+.0001+ReliefCore.reliefOffsetWorld(ink,raised,depthMm,widthMm,w)};
  const top=[],bottom=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){top.push([(x/(cols-1)-.5)*(w-.055),(.5-y/(rows-1))*(h-.055),zAt(x,y)]);bottom.push([(x/(cols-1)-.5)*(w-.055),(.5-y/(rows-1))*(h-.055),base])}
  const tris=[];for(let y=0;y<rows-1;y++)for(let x=0;x<cols-1;x++){const a=y*cols+x,b=a+1,c=a+cols,d=c+1;tris.push([top[a],top[c],top[b]],[top[b],top[c],top[d]],[bottom[a],bottom[b],bottom[c]],[bottom[b],bottom[d],bottom[c]])}
  const edge=(arr)=>{for(let i=0;i<arr.length-1;i++){const a=arr[i],b=arr[i+1];tris.push([a,b,[b[0],b[1],base]],[a,[b[0],b[1],base],[a[0],a[1],base]])}};
  const topRows=[...Array(rows)].map((_,y)=>top.slice(y*cols,(y+1)*cols));
  edge(topRows[0]);edge(topRows[rows-1]);const left=[],right=[];for(let y=0;y<rows;y++){left.push(top[y*cols]);right.push(top[y*cols+cols-1])}edge(left);edge(right);
  const count=tris.length,buffer=new ArrayBuffer(84+count*50),view=new DataView(buffer);new TextEncoder().encodeInto('StoneCNC AI relief mesh - millimetre scale metadata in project',new Uint8Array(buffer,0,80));view.setUint32(80,count,true);
- let off=84;for(const tri of tris){const [a,b,c]=tri,ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],len=Math.hypot(...n)||1;for(const v of n.map(q=>q/len)) {view.setFloat32(off,v,true);off+=4}for(const p of tri)for(const v of p){view.setFloat32(off,v*150,true);off+=4}view.setUint16(off,0,true);off+=2}
+ let off=84;for(const tri of tris){const [a,b,c]=tri,ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],len=Math.hypot(...n)||1;for(const v of n.map(q=>q/len)) {view.setFloat32(off,v,true);off+=4}for(const p of tri)for(const v of p){view.setFloat32(off,v*unitScale,true);off+=4}view.setUint16(off,0,true);off+=2}
  const blob=new Blob([buffer],{type:'model/stl'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(document.getElementById('projectName').value||'stone-relief').replace(/[^\w\-\u0600-\u06FF]+/g,'-')+'.stl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
  viewStatus.textContent='STL سه‌بعدی صادر شد؛ واحد خروجی میلی‌متر';
 }

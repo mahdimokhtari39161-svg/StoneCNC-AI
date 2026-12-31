@@ -100,3 +100,17 @@ This is a **2D geometric compensation preview**, not a production cutter-compens
 - The internal parametric fallback uses the selected symmetry and adjusts its scale/title as a best-effort local alternative; it is not a full substitute for the selected Groq composition profile.
 
 These controls improve design direction and variety; they do not guarantee manufacturability. Every AI-generated vector drawing still requires geometry inspection and CAM simulation before machining.
+
+
+## Phase 0.6.1 — Relief visibility and physical scale correction
+
+- Hides the support block's flat top face so it can no longer occlude the recessed relief mesh.
+- Makes the height-field relief surface the visible top skin for both engraving and raised work.
+- Uses physical millimetre-to-world scaling for stock thickness and relief depth.
+- Raises relief geometry and cuts engraving geometry down from the same top datum.
+- Increases the height-field grid to 321 samples across the width and samples a 3×3 pixel neighborhood to preserve narrow strokes.
+- Uses one shared height-map and scale module for the 3D viewer and STL export.
+- Corrects STL width/thickness conversion for arbitrary entered stock dimensions.
+- Adds automated tests for scale, mesh density, narrow strokes, relief direction and STL dimensions.
+
+The 3D preview is a 2.5D height-field representation, not a full sculpting or machine-collision simulation system.

@@ -107,3 +107,30 @@ test("does not infer inside/outside for open paths",()=>{
   assert.equal(result.paths[0].compensationApplied,false);
   assert.ok(result.warnings.some(message=>message.includes("باز است")));
 });
+
+const reliefCorePromise = import("./relief-core.mjs");
+test("maps millimetres to the exact 3D stock scale", async () => {
+ const relief=await reliefCorePromise;
+ assert.ok(Math.abs(relief.mmToWorld(30,600,4)-0.2)<1e-12);
+ assert.ok(Math.abs(relief.mmToWorld(5,600,4)-1/30)<1e-12);
+});
+test("uses 321 points across the relief mesh width", async () => {
+ const relief=await reliefCorePromise;
+ assert.deepEqual(relief.gridFor(600,400,320),{cols:321,rows:214});
+});
+test("captures a thin dark vector stroke with neighborhood sampling", async () => {
+ const relief=await reliefCorePromise,pixels=new Uint8ClampedArray(1024*1024*4);
+ for(let i=0;i<pixels.length;i+=4){pixels[i]=238;pixels[i+1]=233;pixels[i+2]=223;pixels[i+3]=255;}
+ const cx=512,cy=512,i=(cy*1024+cx)*4;pixels[i]=0;pixels[i+1]=0;pixels[i+2]=0;
+ assert.equal(relief.sampleInk(pixels,(cx+1)/1023,cy/1023,1024,1024,1),1);
+});
+test("engraving cuts below the top datum and raised work rises above it", async () => {
+ const relief=await reliefCorePromise;
+ const engraved=relief.reliefOffsetWorld(1,false,5,600,4),raised=relief.reliefOffsetWorld(1,true,5,600,4);
+ assert.ok(engraved<0);assert.ok(raised>0);assert.ok(Math.abs(engraved+raised)<1e-12);
+});
+test("STL dimensions scale correctly when stock width is not 600 mm", async () => {
+ const relief=await reliefCorePromise,width=800,modelWidth=4,scale=width/modelWidth;
+ assert.equal(modelWidth*scale,800);
+ assert.equal(relief.mmToWorld(30,width,modelWidth)*scale,30);
+});

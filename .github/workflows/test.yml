@@ -26,5 +26,6 @@ jobs:
           node --check cam-engine.js
           node --check toolpath-core.js
           node --check toolpath-engine.js
+          node --check relief-core.mjs
       - name: Run geometry tests
         run: npm test
