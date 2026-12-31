@@ -228,7 +228,7 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
-    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "prompt_json_server_validation", parametricFallback: true });
+    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "compact_paths_json_server_validation", reasoningEffort: "low", maxCompletionTokens: 12000, parametricFallback: true });
   }
 
   if (req.method === "POST" && url.pathname === "/api/design") {
@@ -248,24 +248,21 @@ const server = http.createServer(async (req, res) => {
     if (mode !== "generate" && !currentSvg) return send(res, 400, { error: "برای بهبود یا ایجاد تنوع، ابتدا یک طرح روی میز طراحی قرار دهید." });
 
     const system = [
-      "You are the principal ornamental architect and stone-carving vector designer for StoneCNC AI.",
-      "Return exactly one valid JSON object with title (string), concept (Persian string), and elements (array). Do not return markdown, commentary, code fences, or any keys beyond those three.",
-      "Each element must be an SVG path object with exactly these keys: type, d, stroke, fill, strokeWidth, opacity. Set type to path. d must be a valid SVG path string. stroke and fill must be a hex color or none. strokeWidth and opacity must be numbers.",
-      "Design quality is the top priority: create a premium, bespoke architectural stone ornament, not a simple icon, clip-art, logo, generic flower, or a few concentric circles.",
-      "Build a clear visual hierarchy: a strong central medallion or focal motif, carefully balanced secondary motifs, layered framing, rhythmic negative space, and a coherent outer silhouette. Use precise rotational or bilateral symmetry unless the brief asks otherwise.",
-      "For Persian and Islamic motifs, use sophisticated girih geometry, interlaced star polygons, layered rosettes, fine arabesque vines, acanthus leaves, palmettes, and flowing S-curves. Compose these as a coherent ornament rather than unrelated repeated shapes.",
-      "For architectural motifs, respect architectural proportions, structural thickness, repeated mouldings, layered borders, and clean transitions. For relief work, distinguish foreground and background regions using closed paths where possible.",
-      "Use smooth cubic and quadratic curves, clean joins, controlled line weights, and deliberate spacing. Avoid accidental intersections, tangled paths, tiny islands, open fragments, and paths outside the drawing area.",
-      "Create approximately 30 to 65 distinct path elements for a detailed design. Prefer many well-composed elements over a few crude shapes. Do not duplicate the same path with small changes.",
-      "All coordinates must fit inside the provided viewBox with a safe margin of at least 4 percent. Use only SVG path commands M,L,H,V,C,S,Q,T,A,Z and numeric coordinates. Each d string must be under 5000 characters.",
-      "Use stroke colors from restrained stone-carving tones such as #70543b, #9a744f, or #4d443c; fill should usually be none for line engraving, or a restrained solid fill when a closed relief region is needed. Never draw the background.",
-      "If the request is broad, choose a sophisticated, production-minded interpretation suitable for premium natural stone, with a complete composition and detailed finishing."
+      "You are a world-class architectural ornament designer specializing in premium natural-stone carving and CNC-friendly vector geometry.",
+      "Return one compact valid JSON object only: {title:string, concept:string, paths:string[]}. No markdown, comments, code fences, explanations, or extra keys.",
+      "The paths array must contain 28 to 42 distinct SVG path-data strings. Do not return objects for paths. Each path must use only M,L,H,V,C,S,Q,T,A,Z commands and numeric coordinates, stay within the given viewBox with a 4 percent safe margin, and be shorter than 1400 characters.",
+      "Design an original, highly refined architectural composition, not a generic icon, logo, clip-art flower, or simple concentric circles. Include a visually dominant central medallion, interlaced star geometry, layered pointed petals, smaller secondary ornaments, corner spandrels, and a coherent multi-line frame.",
+      "For Persian/Islamic style, combine accurate rotational symmetry, girih star geometry, flowing arabesque vines, acanthus and palmette leaves, fine scrolls, and carefully balanced negative space. Avoid disconnected random decorations.",
+      "Use smooth cubic and quadratic curves, clean joins, carefully controlled line density, continuous ornamental rhythms, and clean separations suitable for stone engraving. Avoid self-intersections, tiny isolated islands, tangled curves, accidental overlaps, and paths outside the safe drawing area.",
+      "Prefer 28 to 42 carefully composed paths instead of excessive repetitive detail. Paths should have clear hierarchy and visual purpose. Do not draw a background.",
+      "Set concept as a short Persian description. Choose title in Persian. Use no coordinates outside the provided viewBox. The output must be valid JSON and concise enough to finish completely."
     ].join("\n");
     const userPayload = {
-      task: mode === "refine" ? "طرح موجود را حرفه‌ای‌تر بازطراحی کن و خروجی کامل جدید بده." :
-        mode === "variation" ? "با الهام از طرح موجود یک نسخه متفاوت، خلاقانه و متوازن طراحی کن." :
-        "از صفر یک طرح حرفه‌ای و کامل بساز.",
+      task: mode === "refine" ? "Redesign the supplied composition into a more refined and coherent premium stone ornament." :
+        mode === "variation" ? "Create a distinctly different premium ornament while respecting the design brief." :
+        "Create a complete original premium architectural stone ornament from scratch.",
       request: prompt,
+      output_contract: "Return JSON with title, concept, and paths array only. Each paths item is one SVG path-data string.",
       canvas: { viewBox: "0 0 " + width + " " + height, width_mm: width, height_mm: height },
       material: String(input.material || "تراورتن").slice(0, 40),
       operation: String(input.operation || "حکاکی تزئینی").slice(0, 60),
@@ -278,8 +275,10 @@ const server = http.createServer(async (req, res) => {
         body: JSON.stringify({
           model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
           messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(userPayload) }],
-          temperature: 0.82,
-          max_completion_tokens: 7500
+          temperature: 0.68,
+          reasoning_effort: "low",
+          include_reasoning: false,
+          max_completion_tokens: 12000
         }),
         signal: AbortSignal.timeout(60000)
       });
