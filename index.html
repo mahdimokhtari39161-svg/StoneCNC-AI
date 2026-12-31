@@ -2,8 +2,29 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StoneCNC AI</title>
 <style>
 :root{--bg:#10151c;--panel:#1b2631;--line:#354656;--text:#edf3f7;--muted:#9aabba;--gold:#d9ad69;--teal:#69c7b7}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% -10%,#27394a 0,transparent 34%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#263544;color:var(--text);padding:10px 14px;border-radius:10px}button:hover{border-color:var(--gold)}.primary{background:var(--gold);border-color:var(--gold);color:#17202a;font-weight:700}.wrap{max-width:1500px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:10px 0 18px}.brand{display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border-radius:14px;background:linear-gradient(145deg,#f0d19b,#9c7040);display:grid;place-items:center;color:#17202a;font-size:24px;font-weight:bold}.brand h1{font-size:20px;margin:0}.brand small{display:block;color:var(--muted);margin-top:5px;direction:ltr;text-align:right}.tag{font-size:12px;color:var(--teal);border:1px solid #37675f;padding:7px 10px;border-radius:30px}.layout{display:grid;grid-template-columns:270px minmax(320px,1fr) 290px;gap:14px;margin-top:16px}.panel{background:linear-gradient(160deg,#1c2732,#151d26);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}.panel h2{font-size:15px;margin:0 0 14px}.muted{color:var(--muted);font-size:12px;line-height:1.8}.group{padding:12px 0;border-top:1px solid #2b3946}.group:first-of-type{border-top:0}.label{font-size:12px;color:#c6d1db;display:block;margin:0 0 7px}.field{width:100%;background:#101820;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:9px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools button{font-size:12px;padding:11px 7px}.stage{display:flex;flex-direction:column;gap:12px}.stagebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.stagebar strong{font-size:14px}.canvas{position:relative;min-height:570px;border:1px solid #394a58;border-radius:14px;overflow:hidden;background-color:#d8d5cf;background-image:linear-gradient(#ffffff35 1px,transparent 1px),linear-gradient(90deg,#ffffff35 1px,transparent 1px);background-size:24px 24px;display:grid;place-items:center}.canvas svg{width:min(90%,760px);height:auto;max-height:540px;filter:drop-shadow(0 12px 16px #0003)}.three-view{position:relative;height:570px;border:1px solid #394a58;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#394958,#111820 72%)}.three-view[hidden]{display:none}.three-view #threeHost,.three-view canvas{width:100%;height:100%;display:block}.three-view #threeLoading{position:absolute;inset:0;display:grid;place-items:center;color:#f0d7ad;font-size:13px;pointer-events:none}.three-help{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;color:#d4dce3;background:#111820aa;border:1px solid #ffffff22;border-radius:10px;padding:8px;font-size:11px;pointer-events:none}.viewbar{align-items:center}.canvas .empty{position:absolute;color:#34414c;text-align:center;max-width:280px;pointer-events:none}.empty b{font-size:18px;display:block;margin-bottom:8px}.empty span{font-size:12px;line-height:1.8}.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.pill{background:#253544;border:1px solid #3c5365;padding:5px 8px;border-radius:20px}.preview{background:#101820;border:1px solid var(--line);border-radius:12px;padding:10px}.preview svg{width:100%;height:120px}.file{display:none}.notice{padding:10px;border-radius:10px;background:#352c1e;color:#f0d6aa;font-size:11px;line-height:1.8;margin-top:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.footer{margin-top:16px;color:#8293a2;font-size:11px;line-height:1.8}@media(max-width:1050px){.layout{grid-template-columns:250px 1fr}.right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}}@media(max-width:700px){.wrap{padding:12px}.layout{grid-template-columns:1fr}.right{display:block}.canvas{min-height:380px}.top{align-items:flex-start}.tag{display:none}}
+
+.ai-workspace{background:linear-gradient(155deg,#222f3b,#17212b);border:1px solid #796344;border-radius:13px;padding:12px}
+.ai-workspace h2{color:#f1d6a8}
+.ai-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+.ai-chip{font-size:10px;padding:8px 5px;background:#263b46;border-color:#3c5963}
+.ai-modes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.ai-modes button{font-size:11px;padding:9px 5px}
+.ai-modes #generateDesign{grid-column:1/-1;background:linear-gradient(120deg,#e7c38d,#c99755);border-color:#e7c38d;color:#17202a;font-weight:700}
+.ai-status{font-size:11px;line-height:1.8;color:#b8c9d3;margin:9px 0}
+.ai-result{border:1px solid #596a73;border-radius:12px;padding:10px;background:#101820;margin-top:10px}
+.ai-result[hidden]{display:none}
+.ai-result-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ai-result-head strong{font-size:12px;color:#f1d6a8}
+.ai-result svg{width:100%;height:auto;max-height:230px;background:#e6e0d5;border-radius:9px;margin:8px 0;display:block}
+.ai-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ai-result-actions button{font-size:10px;padding:8px 4px}
+.ai-meta{font-size:10px;line-height:1.8;color:#c0ccd4}
+.ai-workspace .field{background:#111b24}
+@media(max-width:1050px){.layout{grid-template-columns:240px minmax(0,1fr) 310px}.right{grid-column:auto;display:block}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.right{grid-column:auto}}
+
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه آزمایشی · فاز طراحی دوبعدی</div></header>
+<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه آزمایشی · طراحی مولد هوش مصنوعی + سه‌بعدی</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
 <div class="group"><span class="label">ورود طرح یا تصویر</span><button style="width:100%" id="pick">انتخاب تصویر از دستگاه</button><input class="file" type="file" id="imageFile" accept="image/*,.svg"><p class="muted">تصویر به‌عنوان مرجع نمایش داده می‌شود؛ تبدیل خودکار عکس به مدل برجسته در فاز هوش مصنوعی اضافه خواهد شد.</p></div>
 <div class="group"><span class="label">ابعاد قطعه (میلی‌متر)</span><div class="grid2"><label class="muted">عرض<input class="field" id="width" type="number" value="600" min="10"></label><label class="muted">ارتفاع<input class="field" id="height" type="number" value="400" min="10"></label></div><label class="muted" style="display:block;margin-top:8px">ضخامت سنگ (mm)<input class="field" id="thickness" type="number" value="30" min="5" max="300"></label></div>
@@ -13,8 +34,32 @@
 <div class="canvas" id="canvas"><svg id="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح سنگ"><rect x="1" y="1" width="598" height="398" rx="8" fill="#eee9df" stroke="#8c8376" stroke-width="2"/><g id="design"></g></svg><div class="empty" id="empty"><b>میز طراحی آماده است</b><span>برای شروع یکی از طرح‌های آماده را انتخاب کنید یا تصویر مرجع وارد کنید.</span></div></div>
 <div id="threeView" class="three-view" hidden><div id="threeHost"></div><div id="threeLoading">در حال آماده‌سازی مدل سه‌بعدی سنگ...</div><div class="three-help">ماوس را بکشید: چرخش مدل · اسکرول: بزرگ‌نمایی · راست‌کلیک و کشیدن: جابه‌جایی</div></div>
 <div class="panel status"><span>واحد اندازه‌گیری: میلی‌متر</span><span id="status">وضعیت: آماده طراحی</span><span class="pill" id="viewStatus">پیش‌نمایش دوبعدی</span></div></section>
-<aside class="panel right"><div><h2>مشخصات پروژه</h2><div class="group"><span class="label">نام پروژه</span><input class="field" id="projectName" value="طرح سنگ شماره ۱"></div><div class="group"><span class="label">جنس سنگ</span><select class="field" id="material"><option>تراورتن</option><option>مرمر</option><option>گرانیت</option><option>چینی</option><option>لایمستون</option><option>سایر</option></select></div><div class="group"><span class="label">نوع عملیات</span><select class="field" id="operation"><option>حکاکی تزئینی</option><option>برش دوبعدی</option><option>نقش برجسته</option><option>طرح معماری</option></select></div></div><div class="group"><h2>دستیار هوشمند Groq</h2><label class="label">نشانی سرور هوش مصنوعی</label><input class="field" id="aiEndpoint" placeholder="https://your-service.onrender.com" dir="ltr"><p class="muted">پس از راه‌اندازی سرور، نشانی آن را اینجا وارد کنید. کلید API در این صفحه وارد نمی‌شود.</p><label class="label">درخواست طراحی</label><textarea class="field" id="aiPrompt" rows="4" style="resize:vertical" placeholder="مثلاً یک نقش برجسته اسلیمی برای سنگ مرمر با ابعاد ۸۰ در ۱۲۰ سانتی‌متر پیشنهاد بده..."></textarea><button class="primary" id="askAI" style="width:100%;margin-top:9px">ارسال به هوش مصنوعی</button><div id="aiReply" class="preview muted" style="margin-top:10px;white-space:pre-wrap">پاسخ دستیار در این قسمت نمایش داده می‌شود.</div></div><div><h2>پیش‌نمایش و خروجی</h2><div class="preview" id="miniPreview"><span class="muted">پس از انتخاب طرح، پیش‌نمایش در این قسمت دیده می‌شود.</span></div><div class="notice">هشدار ایمنی: فایل SVG/DXF این نسخه صرفاً هندسه دوبعدی اولیه است. قبل از استفاده روی دستگاه واقعی باید در CAM مناسب بررسی و شبیه‌سازی شود. اتصال مستقیم به CNC هنوز فعال نیست.</div></div><div class="footer">StoneCNC AI · نسخه 0.1.0 — Prototype</div></aside></main>
-<div class="footer">این نسخه پایه رابط طراحی و خروجی هندسه دوبعدی را فراهم می‌کند. مدل‌سازی سه‌بعدی، هوش مصنوعی، افزونه Rhino و پست‌پروسسورهای اختصاصی در مراحل بعدی توسعه می‌یابند.</div></div>
+<aside class="panel right"><div><h2>مشخصات پروژه</h2><div class="group"><span class="label">نام پروژه</span><input class="field" id="projectName" value="طرح سنگ شماره ۱"></div><div class="group"><span class="label">جنس سنگ</span><select class="field" id="material"><option>تراورتن</option><option>مرمر</option><option>گرانیت</option><option>چینی</option><option>لایمستون</option><option>سایر</option></select></div><div class="group"><span class="label">نوع عملیات</span><select class="field" id="operation"><option>حکاکی تزئینی</option><option>برش دوبعدی</option><option>نقش برجسته</option><option>طرح معماری</option></select></div></div><div class="group ai-workspace"><h2>استودیوی طراحی هوشمند</h2>
+<label class="label">نشانی امن سرور Groq / Render</label><input class="field" id="aiEndpoint" placeholder="https://your-service.onrender.com" dir="ltr">
+<p class="muted">کلید API فقط روی سرور می‌ماند و در این صفحه ذخیره نمی‌شود.</p>
+<label class="label">شرح طرح موردنظر</label><textarea class="field" id="aiPrompt" rows="5" style="resize:vertical" placeholder="مثلاً یک شمسه ایرانی بسیار ظریف با ۱۲ پر، لایه‌های متقارن، حاشیه اسلیمی و مناسب حکاکی روی مرمر سفید طراحی کن..."></textarea>
+<div class="ai-shortcuts">
+<button class="ai-chip" data-ai-prompt="یک شمسه ایرانی ۱۲ پر با هندسه دقیق، حاشیه چندلایه و جزئیات اسلیمی طراحی کن.">شمسه ایرانی</button>
+<button class="ai-chip" data-ai-prompt="یک قاب سلطنتی کلاسیک با قوس معماری، گل‌وبوته متقارن و حاشیه برجسته طراحی کن.">قاب سلطنتی</button>
+<button class="ai-chip" data-ai-prompt="یک نقش اسلیمی و ختایی پرجزئیات با خطوط پیوسته و ترکیب گل و برگ طراحی کن.">اسلیمی و ختایی</button>
+<button class="ai-chip" data-ai-prompt="یک پنل مشبک معماری با الگوی هندسی تکرارشونده و حاشیه تقویت‌شده طراحی کن.">پنل مشبک</button>
+<button class="ai-chip" data-ai-prompt="یک سرستون کلاسیک سنگی با برگ آکانتوس و تناسبات معماری طراحی کن.">سرستون کلاسیک</button>
+<button class="ai-chip" data-ai-prompt="یک نقش برجسته مدرن و مینیمال با خطوط موجی سه‌لایه طراحی کن.">نقش برجسته مدرن</button>
+</div>
+<div class="ai-modes">
+<button id="generateDesign">✦ طراحی کامل با هوش مصنوعی</button>
+<button id="refineDesign">بهبود طرح فعلی</button>
+<button id="variationDesign">ساخت نسخه متفاوت</button>
+</div>
+<div id="aiDesignStatus" class="ai-status" aria-live="polite">شرح را بنویسید یا یکی از ایده‌های آماده را انتخاب کنید؛ طرح برداری در همین صفحه ساخته می‌شود.</div>
+<div id="aiDesignResult" class="ai-result" hidden>
+<div class="ai-result-head"><strong id="aiDesignTitle">طرح تولیدشده</strong><span class="pill" id="aiElementCount">۰ عنصر</span></div>
+<p class="ai-meta" id="aiDesignConcept"></p>
+<svg id="aiDesignDrawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح تولیدشده با هوش مصنوعی"></svg>
+<div class="ai-result-actions"><button class="primary" id="applyAiReplace">جایگزینی طرح فعلی</button><button id="applyAiAppend">افزودن به طرح فعلی</button></div>
+</div></div>
+<div class="group"><h2>گفت‌وگوی فنی با Groq</h2><button class="primary" id="askAI" style="width:100%">پرسش فنی درباره ساخت و سنگ</button><div id="aiReply" class="preview muted" style="margin-top:10px;white-space:pre-wrap">برای پرسش فنی، متن را در کادر شرح طرح بنویسید و این دکمه را بزنید.</div></div><div><h2>پیش‌نمایش و خروجی</h2><div class="preview" id="miniPreview"><span class="muted">پس از انتخاب طرح، پیش‌نمایش در این قسمت دیده می‌شود.</span></div><div class="notice">هشدار ایمنی: فایل SVG/DXF این نسخه صرفاً هندسه دوبعدی اولیه است. قبل از استفاده روی دستگاه واقعی باید در CAM مناسب بررسی و شبیه‌سازی شود. اتصال مستقیم به CNC هنوز فعال نیست.</div></div><div class="footer">StoneCNC AI · نسخه 0.2.0 — AI Vector Studio</div></aside></main>
+<div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
 function el(tag,attrs={}){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
@@ -83,6 +128,101 @@ askAI.onclick=async()=>{
  }catch(err){aiReply.textContent='خطا: '+err.message+'\\nنشانی سرور و وضعیت انتشار آن را بررسی کنید.'}
  finally{askAI.disabled=false;askAI.textContent='ارسال به هوش مصنوعی'}
 };
+
+let lastAIDesign=null;
+const aiDesignStatus=document.getElementById('aiDesignStatus');
+const aiDesignResult=document.getElementById('aiDesignResult');
+const aiDesignPreview=document.getElementById('aiDesignDrawing');
+const aiDesignTitle=document.getElementById('aiDesignTitle');
+const aiDesignConcept=document.getElementById('aiDesignConcept');
+const aiElementCount=document.getElementById('aiElementCount');
+const aiDesignButtons=['generateDesign','refineDesign','variationDesign'].map(id=>document.getElementById(id));
+document.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>{
+ promptInput.value=button.dataset.aiPrompt;
+ promptInput.focus();
+ aiDesignStatus.textContent='ایده انتخاب شد. برای ساخت طرح، «طراحی کامل با هوش مصنوعی» را بزنید.';
+}));
+function createAIVectorElement(item){
+ const allowed=['path','circle','ellipse','rect','line','polygon'];
+ if(!item||!allowed.includes(item.type))return null;
+ const node=document.createElementNS(NS,item.type);
+ const keys={path:['d'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry'],rect:['x','y','width','height','rx'],line:['x1','y1','x2','y2'],polygon:['points']};
+ [...keys[item.type],'stroke','fill','stroke-width','opacity'].forEach(()=>{});
+ const attrs=keys[item.type].slice();
+ attrs.push('stroke','fill');
+ if(item.strokeWidth!==undefined)node.setAttribute('stroke-width',String(item.strokeWidth));
+ if(item.opacity!==undefined)node.setAttribute('opacity',String(item.opacity));
+ attrs.forEach(key=>{if(item[key]!==undefined)node.setAttribute(key,String(item[key]))});
+ if(item.stroke!==undefined)node.setAttribute('stroke',String(item.stroke));
+ if(item.fill!==undefined)node.setAttribute('fill',String(item.fill));
+ node.setAttribute('stroke-linejoin','round');
+ node.setAttribute('stroke-linecap','round');
+ return node;
+}
+function renderAIDesignPreview(result){
+ const w=Number(result.width)||(+document.getElementById('width').value||600);
+ const h=Number(result.height)||(+document.getElementById('height').value||400);
+ aiDesignPreview.setAttribute('viewBox','0 0 '+w+' '+h);
+ aiDesignPreview.innerHTML='';
+ const bg=document.createElementNS(NS,'rect');
+ bg.setAttribute('x','1');bg.setAttribute('y','1');bg.setAttribute('width',String(w-2));bg.setAttribute('height',String(h-2));
+ bg.setAttribute('rx','4');bg.setAttribute('fill','#eee9df');bg.setAttribute('stroke','#8c8376');bg.setAttribute('stroke-width','2');
+ aiDesignPreview.append(bg);
+ result.elements.forEach(item=>{const n=createAIVectorElement(item);if(n)aiDesignPreview.append(n)});
+ aiDesignTitle.textContent=result.title||'طرح تولیدشده با هوش مصنوعی';
+ aiDesignConcept.textContent=result.concept||'طرح برداری مفهومی';
+ aiElementCount.textContent=(result.elementCount||result.elements.length)+' عنصر برداری';
+ aiDesignResult.hidden=false;
+}
+async function requestAIDesign(mode){
+ const prompt=promptInput.value.trim();
+ const base=endpointInput.value.trim().replace(/\/$/,'');
+ if(!base){aiDesignStatus.textContent='نشانی سرور Render را وارد کنید.';return}
+ if(!prompt){aiDesignStatus.textContent='ابتدا شرح طرح را بنویسید یا یک ایده آماده انتخاب کنید.';return}
+ if(mode!=='generate'&&!design.children.length){aiDesignStatus.textContent='برای بهبود یا ایجاد تنوع، ابتدا یک طرح آماده یا دستی روی میز طراحی بگذارید.';return}
+ aiDesignButtons.forEach(b=>b.disabled=true);
+ aiDesignStatus.textContent='هوش مصنوعی در حال طراحی هندسه برداری است؛ ممکن است تولید جزئیات کمی زمان ببرد...';
+ try{
+  const response=await fetch(base+'/api/design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   prompt,width:+document.getElementById('width').value||600,height:+document.getElementById('height').value||400,
+   material:document.getElementById('material').value,operation:document.getElementById('operation').value,
+   mode,currentSvg:mode==='generate'?'':svg.outerHTML
+  })});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'خطا در تولید طرح');
+  if(!data.design||!Array.isArray(data.design.elements))throw new Error('پاسخ هندسی معتبر دریافت نشد.');
+  lastAIDesign=data.design;
+  renderAIDesignPreview(lastAIDesign);
+  aiDesignStatus.textContent='طرح ساخته شد. ابتدا پیش‌نمایش را بررسی کنید؛ سپس آن را جایگزین یا به طرح فعلی اضافه کنید.';
+  statusEl.textContent='وضعیت: طرح برداری با هوش مصنوعی تولید شد';
+ }catch(error){
+  aiDesignStatus.textContent='تولید طرح ناموفق بود: '+error.message+' — اتصال سرور و وضعیت کلید Groq را بررسی کنید.';
+ }finally{aiDesignButtons.forEach(b=>b.disabled=false)}
+}
+document.getElementById('generateDesign').addEventListener('click',()=>requestAIDesign('generate'));
+document.getElementById('refineDesign').addEventListener('click',()=>requestAIDesign('refine'));
+document.getElementById('variationDesign').addEventListener('click',()=>requestAIDesign('variation'));
+function applyAIDesign(append){
+ if(!lastAIDesign)return;
+ snapshot();
+ if(!append){
+  design.innerHTML='';
+  if(importedImage){importedImage.remove();importedImage=null}
+ }
+ lastAIDesign.elements.forEach(item=>{const n=createAIVectorElement(item);if(n)design.append(n)});
+ svg.setAttribute('viewBox','0 0 '+lastAIDesign.width+' '+lastAIDesign.height);
+ document.getElementById('width').value=lastAIDesign.width;
+ document.getElementById('height').value=lastAIDesign.height;
+ svg.querySelector(':scope > rect').setAttribute('width',lastAIDesign.width-2);
+ svg.querySelector(':scope > rect').setAttribute('height',lastAIDesign.height-2);
+ empty.style.display='none';
+ updateMini();
+ statusEl.textContent=append?'وضعیت: طرح هوش مصنوعی به طرح فعلی افزوده شد':'وضعیت: طرح هوش مصنوعی روی میز طراحی اعمال شد';
+ aiDesignStatus.textContent=append?'طرح جدید به عناصر فعلی افزوده شد.':'طرح هوش مصنوعی جایگزین طرح قبلی شد؛ اکنون می‌توانید ویرایش و خروجی بگیرید.';
+}
+document.getElementById('applyAiReplace').addEventListener('click',()=>applyAIDesign(false));
+document.getElementById('applyAiAppend').addEventListener('click',()=>applyAIDesign(true));
+
 updateMini();
 </script>
 <script type="module">
