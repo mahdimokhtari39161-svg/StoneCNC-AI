@@ -1,8 +1,8 @@
 {
   "name": "stonecnc-ai",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
-  "description": "Stone design workspace with AI, visible 2.5D relief and physically scaled STL export",
+  "description": "Stone design workspace with AI, editable vector elements, professional AI design profiles and physically scaled STL export",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
