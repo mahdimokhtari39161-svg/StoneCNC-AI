@@ -114,3 +114,15 @@ These controls improve design direction and variety; they do not guarantee manuf
 - Adds automated tests for scale, mesh density, narrow strokes, relief direction and STL dimensions.
 
 The 3D preview is a 2.5D height-field representation, not a full sculpting or machine-collision simulation system.
+
+ 
+## Phase 0.7 — Editable vector element editor
+- Select top-level vector objects and grouped starter ornaments by clicking them on the 2D canvas.
+- Drag selected objects to reposition them in drawing coordinates.
+- Duplicate and delete selected objects.
+- Reorder selected objects to the front or back of the drawing stack.
+- Rotate in 15-degree increments, mirror horizontally/vertically, and scale in 10-percent increments.
+- Delete the current selection with Delete/Backspace and cancel selection with Escape.
+- Selection outlines are editor-only and are removed from project, SVG and 3D-relief output.
+
+The editor transforms vector elements/groups in 2D. It does not yet provide node-level Bézier handle editing or robust boolean union/subtraction.
