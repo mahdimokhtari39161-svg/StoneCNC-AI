@@ -137,6 +137,15 @@
     }
     const resultArea=signedArea(output);
     if(Math.abs(resultArea)<EPS||Math.sign(resultArea)!==Math.sign(area))return {error:"قطر ابزار برای این گوشه یا فضای داخلی بیش از حد بزرگ است؛ مسیر جبران‌شده فرو می‌ریزد."};
+    if(output.length===compact.length){
+      for(let i=0;i<compact.length;i++){
+        const sourceEdge=sub(compact[(i+1)%compact.length],compact[i]);
+        const offsetEdge=sub(output[(i+1)%output.length],output[i]);
+        if(sourceEdge.x*offsetEdge.x+sourceEdge.y*offsetEdge.y<=EPS){
+          return {error:"عرض مؤثر مسیر از قطر ابزار کمتر است؛ offset به شکل کاذب برگشته و باید رد شود."};
+        }
+      }
+    }
     if(hasSelfIntersection(output,true))return {error:"مسیر جبران‌شده خودتقاطع دارد؛ احتمال تنگی یا هم‌پوشانی گوشه‌ها وجود دارد."};
     output.push({...output[0]});
     return {points:output,areaBefore:area,areaAfter:resultArea,offset_mm:offsetDistance,mode};
