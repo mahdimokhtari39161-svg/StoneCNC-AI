@@ -91,7 +91,7 @@ function safeDesign(raw, width, height) {
 }
 
 
-function buildParametricOrnamentDesign(prompt, width, height) {
+function buildParametricOrnamentDesign(prompt, width, height, options = {}) {
   const text = String(prompt || "");
   const w = width, h = height, unit = Math.min(w, h) / 400;
   const cx = w / 2, cy = h / 2;
@@ -145,9 +145,13 @@ function buildParametricOrnamentDesign(prompt, width, height) {
     add("M " + point(...vein1) + " Q " + point(...tr(0,-thickness*.08)) + " " + point(...vein2),.9,"#9a744f");
   };
 
-  const symmetry = /8\s*پر|هشت.?پر|eight.?point/i.test(text) ? 8 :
-    /16\s*پر|شانزده.?پر|sixteen.?point/i.test(text) ? 16 : 12;
-  const r = Math.min(w*.29,h*.31);
+  const symmetry = options.symmetry === "radial8" ? 8 :
+    options.symmetry === "radial16" ? 16 :
+    options.symmetry === "radial12" ? 12 :
+    options.symmetry === "bilateral" ? 2 :
+    (/8\\s*پر|هشت.?پر|eight.?point/i.test(text) ? 8 : /16\\s*پر|شانزده.?پر|sixteen.?point/i.test(text) ? 16 : 12);
+  const detailScale = options.detail === "balanced" ? .88 : options.detail === "intricate" ? 1.04 : 1;
+  const r = Math.min(w*.29,h*.31) * (options.composition === "border" ? .66 : options.composition === "capital" ? .78 : 1) * detailScale;
   const marginX=w*.065, marginY=h*.075;
   add(roundRect(marginX,marginY,w-2*marginX,h-2*marginY,12*unit),2.6);
   add(roundRect(marginX+8*unit,marginY+8*unit,w-2*(marginX+8*unit),h-2*(marginY+8*unit),9*unit),1.35,"#9a744f");
@@ -201,9 +205,13 @@ function buildParametricOrnamentDesign(prompt, width, height) {
     }
   }
 
-  const title = /اسلیمی|arabesque/i.test(text) ? "قاب سنگی اسلیمی و شمسه — طرح پارامتریک" :
-    /قوس|محراب|arch/i.test(text) ? "قاب محرابی سنگی — طرح پارامتریک" :
-    "شمسه و قاب معماری ایرانی — طرح پارامتریک";
+  const title = options.composition === "arch" ? "قاب محرابی و قوس معماری — طرح پارامتریک" :
+    options.composition === "capital" ? "سرستون تزئینی سنگی — طرح پارامتریک" :
+    options.composition === "border" ? "حاشیه پیوسته سنگی — طرح پارامتریک" :
+    options.style === "modern" ? "پنل هندسی مدرن — طرح پارامتریک" :
+    options.style === "botanical" ? "اسلیمی گیاهی سنگی — طرح پارامتریک" :
+    options.style === "classical" ? "قاب کلاسیک سنگی — طرح پارامتریک" :
+    /اسلیمی|arabesque/i.test(text) ? "قاب سنگی اسلیمی و شمسه — طرح پارامتریک" : "شمسه و قاب معماری — طرح پارامتریک";
   return {
     title,
     concept: "طرح برداری پارامتریک با تقارن هندسی، شمسه چندلایه، حاشیه معماری و خوشه‌های اسلیمی؛ تولیدشده به‌عنوان جایگزین محلی هنگام نامعتبر بودن پاسخ هوش مصنوعی.",
@@ -244,18 +252,62 @@ const server = http.createServer(async (req, res) => {
     const height = Math.max(50, Math.min(20000, Number(input.height) || 400));
     const mode = ["generate", "refine", "variation"].includes(input.mode) ? input.mode : "generate";
     const currentSvg = typeof input.currentSvg === "string" ? input.currentSvg.slice(0, 12000) : "";
+    const optionInput = input.designOptions && typeof input.designOptions === "object" ? input.designOptions : {};
+    const designOptions = {
+      style: ["persian", "classical", "botanical", "modern", "minimal"].includes(optionInput.style) ? optionInput.style : "persian",
+      composition: ["panel", "medallion", "arch", "capital", "border", "free"].includes(optionInput.composition) ? optionInput.composition : "panel",
+      symmetry: ["auto", "radial8", "radial12", "radial16", "bilateral", "free"].includes(optionInput.symmetry) ? optionInput.symmetry : "auto",
+      detail: ["balanced", "high", "intricate"].includes(optionInput.detail) ? optionInput.detail : "high"
+    };
+    const designGuides = {
+      style: {
+        persian: "Persian and Islamic ornament: accurate girih construction, interlaced stars, pointed rosettes, arabesque vines, palmettes and refined khatayi details.",
+        classical: "Classical European ornament: architectural mouldings, acanthus leaves, restrained volutes, laurel details, balanced cartouches and classical proportion.",
+        botanical: "Botanical arabesque: flowing continuous stems, natural leaf clusters, layered flowers, palmettes and organic rhythm; avoid mechanical repetition.",
+        modern: "Modern geometric luxury: crisp geometry, controlled repetition, precise line hierarchy, generous negative space and contemporary architectural rhythm; avoid floral clichés.",
+        minimal: "Minimal luxury: few but strong forms, refined proportions, very restrained ornament, broad negative space and deliberate line placement."
+      },
+      composition: {
+        panel: "Rectangular architectural panel: establish an outer silhouette, inner mouldings, a focal center and balanced corner transitions.",
+        medallion: "Central medallion composition: build the radial motif as the focal point, with secondary rings and carefully balanced surrounding ornament.",
+        arch: "Arch or mihrab composition: build a true architectural arch silhouette with nested archivolts, spandrels and ornament that follows the curve.",
+        capital: "Column capital or architectural component: prioritize vertical proportion, load-bearing visual structure, abacus, necking and coherent acanthus or geometric detailing.",
+        border: "Decorative border or frieze: create a continuous horizontal/vertical band with repeatable modules, clear start/end transitions and no oversized central medallion.",
+        free: "Free composition: follow the written brief and choose the most appropriate visual hierarchy without forcing a panel or medallion."
+      },
+      symmetry: {
+        auto: "Infer the most appropriate symmetry from the written brief and composition.",
+        radial8: "Use mathematically consistent eight-fold radial symmetry for the primary motif.",
+        radial12: "Use mathematically consistent twelve-fold radial symmetry for the primary motif.",
+        radial16: "Use mathematically consistent sixteen-fold radial symmetry for the primary motif.",
+        bilateral: "Use precise bilateral mirror symmetry around the vertical center axis.",
+        free: "Use controlled asymmetry with deliberate balance; do not impose radial symmetry."
+      },
+      detail: {
+        balanced: "Detail level: balanced. Target 18–24 meaningful paths with a clean focal hierarchy and comfortable negative space.",
+        high: "Detail level: high. Target 24–30 meaningful paths with refined secondary ornament and architectural finishing.",
+        intricate: "Detail level: intricate. Target 28–34 meaningful paths with fine but readable carving detail; avoid clutter and tiny disconnected islands."
+      }
+    };
+    const pathTarget = designOptions.detail === "balanced" ? "18 to 24" : designOptions.detail === "intricate" ? "28 to 34" : "24 to 30";
+
     if (!prompt || prompt.length > 2500) return send(res, 400, { error: "شرح طراحی باید بین ۱ تا ۲۵۰۰ نویسه باشد." });
     if (mode !== "generate" && !currentSvg) return send(res, 400, { error: "برای بهبود یا ایجاد تنوع، ابتدا یک طرح روی میز طراحی قرار دهید." });
 
     const system = [
-      "You are a world-class architectural ornament designer specializing in premium natural-stone carving and CNC-friendly vector geometry.",
-      "Return one compact valid JSON object only: {title:string, concept:string, paths:string[]}. No markdown, comments, code fences, explanations, or extra keys.",
-      "The paths array must contain 28 to 42 distinct SVG path-data strings. Do not return objects for paths. Each path must use only M,L,H,V,C,S,Q,T,A,Z commands and numeric coordinates, stay within the given viewBox with a 4 percent safe margin, and be shorter than 1400 characters.",
-      "Design an original, highly refined architectural composition, not a generic icon, logo, clip-art flower, or simple concentric circles. Include a visually dominant central medallion, interlaced star geometry, layered pointed petals, smaller secondary ornaments, corner spandrels, and a coherent multi-line frame.",
-      "For Persian/Islamic style, combine accurate rotational symmetry, girih star geometry, flowing arabesque vines, acanthus and palmette leaves, fine scrolls, and carefully balanced negative space. Avoid disconnected random decorations.",
-      "Use smooth cubic and quadratic curves, clean joins, carefully controlled line density, continuous ornamental rhythms, and clean separations suitable for stone engraving. Avoid self-intersections, tiny isolated islands, tangled curves, accidental overlaps, and paths outside the safe drawing area.",
-      "Prefer 28 to 42 carefully composed paths instead of excessive repetitive detail. Paths should have clear hierarchy and visual purpose. Do not draw a background.",
-      "Set concept as a short Persian description. Choose title in Persian. Use no coordinates outside the provided viewBox. The output must be valid JSON and concise enough to finish completely."
+      "You are a senior architectural ornament designer and stone-carving specialist for premium natural stone projects.",
+      "Return one compact valid JSON object only: {title:string, concept:string, paths:string[]}. Do not use markdown, comments, code fences or extra keys.",
+      "The paths array must contain approximately " + pathTarget + " distinct SVG path-data strings. Do not return objects for paths. Each path must use SVG path commands M,L,H,V,C,S,Q,T,A,Z and numeric coordinates only, fit inside the viewBox with a 4 percent margin, and remain under 1400 characters.",
+      "Style direction: " + designGuides.style[designOptions.style],
+      "Composition direction: " + designGuides.composition[designOptions.composition],
+      "Symmetry direction: " + designGuides.symmetry[designOptions.symmetry],
+      "Detail direction: " + designGuides.detail[designOptions.detail],
+      "Treat the user's written request as the subject-specific brief. Do not replace a requested object with a generic rosette. Do not force a central medallion unless the user asks for one or it suits the selected composition.",
+      "Design as a professional architectural drawing: clear silhouette, focal hierarchy, consistent spacing, graceful transitions, controlled line weights, balanced negative space and convincing ornamental flow.",
+      "For organic ornament, use coherent stems that connect leaves and flowers; for geometric ornament, use precise construction and consistent angles; for architectural components, respect proportion and structural hierarchy.",
+      "Avoid clip-art, icons, generic flower symbols, random repeated motifs, tangled paths, self-intersections, accidental overlaps, tiny detached islands and decoration without a compositional purpose.",
+      "Use a restrained stone-carving palette such as #70543b, #9a744f or #4d443c. Usually set fill to none and express carving as clean vector strokes. Never draw a background.",
+      "The concept must be a short Persian explanation of the design. The title must be Persian. Return complete JSON within the token budget."
     ].join("\n");
     const userPayload = {
       task: mode === "refine" ? "Redesign the supplied composition into a more refined and coherent premium stone ornament." :
@@ -266,6 +318,12 @@ const server = http.createServer(async (req, res) => {
       canvas: { viewBox: "0 0 " + width + " " + height, width_mm: width, height_mm: height },
       material: String(input.material || "تراورتن").slice(0, 40),
       operation: String(input.operation || "حکاکی تزئینی").slice(0, 60),
+      design_options: {
+        style: designOptions.style,
+        composition: designOptions.composition,
+        symmetry: designOptions.symmetry,
+        detail: designOptions.detail
+      },
       current_design_svg_reference: currentSvg || null
     };
     try {
@@ -290,7 +348,7 @@ const server = http.createServer(async (req, res) => {
         const capacityError = upstream.status === 413 || upstream.status === 429 ||
           /tokens per minute|\bTPM\b|Request too large|json_validate_failed/i.test(String(message) + " " + String(groqCode || ""));
         if (capacityError) {
-          const fallback = buildParametricOrnamentDesign(prompt, width, height);
+          const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
           const warning = /tokens per minute|\bTPM\b|Request too large/i.test(String(message))
             ? "محدودیت حجم/سهمیه درخواست Groq فعال شد؛ موتور هندسی داخلی طرح جایگزین ساخت."
             : "پاسخ ساختاریافته Groq قابل‌اعتبارسنجی نبود؛ موتور هندسی داخلی طرح جایگزین ساخت.";
@@ -311,16 +369,17 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (parseError) {
         console.error("[StoneCNC] Groq returned non-JSON design content", { model: data.model || null, finishReason: data?.choices?.[0]?.finish_reason || null });
-        const fallback = buildParametricOrnamentDesign(prompt, width, height);
+        const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
         return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "پاسخ متنی مدل JSON معتبر نبود؛ موتور هندسی داخلی طرح جایگزین ساخت." });
       }
       try {
         const design = safeDesign(parsed, width, height);
+        design.designOptions = designOptions;
         console.log("[StoneCNC] Design generated", { model: data.model || null, elements: design.elementCount, mode });
         return send(res, 200, { ok: true, design, model: data.model });
       } catch (validationError) {
         console.error("[StoneCNC] Generated design failed geometry validation", { model: data.model || null, message: String(validationError.message).slice(0, 300) });
-        const fallback = buildParametricOrnamentDesign(prompt, width, height);
+        const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
         return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "هندسه پاسخ Groq قابل استفاده نبود؛ موتور هندسی داخلی طرح پارامتریک ساخت." });
       }
     } catch (err) {
