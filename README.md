@@ -138,3 +138,12 @@ The editor transforms vector elements/groups in 2D. It does not yet provide node
 - STL export is generated from the same 3D model group shown in the viewer.
 - Raster images and SVG text nodes are not automatically converted into geometry; image-only designs show a warning instead of a fake solid.
 - Overlapping solids are not automatically Boolean-unioned. Inspect the mesh in CAD/Rhino and validate it in CAM before machining.
+
+
+## Phase 0.8.1 — Accessible vector selection
+- Every direct vector object or preset group is marked as a focusable SVG control with an accessible Persian label.
+- Selection supports pointer interaction, click activation, Enter/Space keyboard activation, and drag-to-move.
+- Late-created AI/custom vector elements receive the same selection metadata automatically.
+- Editor-only selection overlays stay excluded from 3D vector parsing and exported project/SVG geometry.
+
+The editor remains object/group based. Individual Bézier anchor handles, boolean geometry operations, and automatic image-to-vector tracing are not included.
