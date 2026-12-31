@@ -63,10 +63,10 @@ document.getElementById('clear').onclick=()=>{snapshot();design.innerHTML='';if(
 refreshHistory();
 // Groq AI client: API key stays on the backend.
 const endpointInput=document.getElementById('aiEndpoint'),promptInput=document.getElementById('aiPrompt'),aiReply=document.getElementById('aiReply'),askAI=document.getElementById('askAI');
-endpointInput.value=localStorage.getItem('stonecnc_ai_endpoint')||'';
-endpointInput.addEventListener('change',()=>localStorage.setItem('stonecnc_ai_endpoint',endpointInput.value.trim().replace(/\\/$/,'')));
+endpointInput.value=localStorage.getItem('stonecnc_ai_endpoint')||'https://stonecnc-ai-api.onrender.com';
+endpointInput.addEventListener('change',()=>localStorage.setItem('stonecnc_ai_endpoint',endpointInput.value.trim().replace(/\//$/,'')));
 askAI.onclick=async()=>{
- const base=endpointInput.value.trim().replace(/\\/$/,'');
+ const base=endpointInput.value.trim().replace(/\//$/,'');
  const prompt=promptInput.value.trim();
  if(!base){aiReply.textContent='ابتدا نشانی سرور Render را وارد کنید.';return}
  if(!prompt){aiReply.textContent='لطفاً درخواست طراحی را بنویسید.';return}
