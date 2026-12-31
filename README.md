@@ -97,6 +97,6 @@ This is a **2D geometric compensation preview**, not a production cutter-compens
 - Adds detail levels with bounded path-count targets to keep designs readable and stay within the Groq account's request-token budget.
 - Sends the selected design profile to the API and builds the generation brief dynamically, avoiding the previous one-size-fits-all central-medallion prompt.
 - Preserves the user's written brief as the subject-specific design requirement; selected styles guide the visual language rather than overriding the requested subject.
-- The internal parametric fallback uses the selected symmetry and selected composition family as a best-effort local alternative.
+- The internal parametric fallback uses the selected symmetry and adjusts its scale/title as a best-effort local alternative; it is not a full substitute for the selected Groq composition profile.
 
 These controls improve design direction and variety; they do not guarantee manufacturability. Every AI-generated vector drawing still requires geometry inspection and CAM simulation before machining.
