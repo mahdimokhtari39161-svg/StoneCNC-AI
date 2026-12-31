@@ -228,7 +228,7 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
-    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "compact_paths_json_server_validation", reasoningEffort: "low", maxCompletionTokens: 12000, parametricFallback: true });
+    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "compact_paths_json_server_validation", reasoningEffort: "low", maxCompletionTokens: 6800, parametricFallback: true });
   }
 
   if (req.method === "POST" && url.pathname === "/api/design") {
@@ -278,17 +278,23 @@ const server = http.createServer(async (req, res) => {
           temperature: 0.68,
           reasoning_effort: "low",
           include_reasoning: false,
-          max_completion_tokens: 12000
+          max_completion_tokens: 6800
         }),
         signal: AbortSignal.timeout(60000)
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
         const message = data?.error?.message || "خطا در ارتباط با سرویس Groq.";
-        console.error("[StoneCNC] Groq design request failed", { status: upstream.status, code: data?.error?.code || null, message: String(message).slice(0, 400), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b" });
-        if (data?.error?.code === "json_validate_failed") {
+        const groqCode = data?.error?.code || null;
+        console.error("[StoneCNC] Groq design request failed", { status: upstream.status, code: groqCode, message: String(message).slice(0, 400), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b" });
+        const capacityError = upstream.status === 413 || upstream.status === 429 ||
+          /tokens per minute|\bTPM\b|Request too large|json_validate_failed/i.test(String(message) + " " + String(groqCode || ""));
+        if (capacityError) {
           const fallback = buildParametricOrnamentDesign(prompt, width, height);
-          return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "Groq پاسخ JSON قابل‌اعتبارسنجی نداد؛ موتور هندسی داخلی یک طرح پارامتریک ساخت." });
+          const warning = /tokens per minute|\bTPM\b|Request too large/i.test(String(message))
+            ? "محدودیت حجم/سهمیه درخواست Groq فعال شد؛ موتور هندسی داخلی طرح جایگزین ساخت."
+            : "پاسخ ساختاریافته Groq قابل‌اعتبارسنجی نبود؛ موتور هندسی داخلی طرح جایگزین ساخت.";
+          return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning, upstreamCode: groqCode });
         }
         return send(res, upstream.status >= 500 ? 502 : upstream.status, { error: message, stage: "groq_api" });
       }
