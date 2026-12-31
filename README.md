@@ -1,7 +1,7 @@
 # StoneCNC AI
 
 **Intelligent Stone Design & CNC Workflow**  
-Version 0.3.1 · Persian RTL web application
+Version 0.4.0 · Persian RTL web application
 
 ## Current capabilities
 
@@ -49,3 +49,18 @@ This release is a design and engineering-setup foundation, **not a production CA
 - Before machining, verify exact machine make/model, controller model and firmware, axis configuration, tool and stone compatibility, workholding, work origin, machine limits, CAM simulation and controller-specific post-processor output.
 
 The CAM readiness panel is deliberately conservative: a selected controller family does not enable G-code generation. A machine-specific post-processor must be independently implemented, tested with manufacturer sample programs and validated through a controlled simulation and commissioning process.
+
+
+## Phase 0.4 — Geometric toolpath preview
+
+- Extracts supported SVG paths, circles, ellipses, rectangles, lines, polygons and polylines from the editable drawing.
+- Scales drawing coordinates to entered stock dimensions in millimetres.
+- Shows a plan-view tool envelope and centerline preview.
+- Calculates centerline path length, point count and theoretical depth-pass count only when the operator enters a step-down value.
+- Checks whether tool-radius plus operator-entered edge-clearance remains inside the stock boundary.
+- Exports a JSON preview/report for review; saved projects can include the latest preview record.
+- Includes browser-independent unit tests for edge margin, stock thickness, empty geometry and pass-count calculations.
+
+### Explicit limits of Phase 0.4
+
+This is **not a production toolpath generator**. It follows existing vector geometry as a centerline and does not apply cutter-radius compensation, pocketing, roughing, finishing, lead-in/out, ramping, tabs, fixture/clamp collision checks, travel-height planning, axis-limit checks, inverse-time control or machine kinematics. Transformed SVG groups and some compound/rounded shapes are skipped with warnings. No G-code or machine command is created. The JSON is a geometric preview record only and must not be sent to a CNC controller.

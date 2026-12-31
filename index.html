@@ -46,6 +46,17 @@
 #camControllerBadge[data-state="ok"]{color:#9ed6c6;border-color:#37675f}
 @media(max-width:520px){.cam-grid{grid-template-columns:1fr}.cam-actions{display:grid}.cam-actions button{width:100%}}
 
+
+.toolpath-workspace{margin-top:12px;border:1px solid #4b6574;border-radius:12px;background:#111b25;padding:12px}
+.toolpath-workspace h3{margin:0 0 7px;color:#f0d6aa;font-size:13px}
+.toolpath-preview{display:block;width:100%;height:260px;background:#d8d5cf;border:1px solid #52616c;border-radius:10px;margin-top:10px}
+.toolpath-summary{padding:9px;border:1px solid #3d5363;border-radius:9px;background:#101820;color:#bcd0db;font-size:11px;line-height:1.8;margin-top:9px;white-space:pre-wrap}
+.toolpath-summary[data-state="ok"]{border-color:#37675f;color:#9ed6c6}
+.toolpath-summary[data-state="blocked"]{border-color:#805246;color:#f1a08e}
+.toolpath-details{font-size:11px;line-height:1.8;color:#cbd5dd;margin:8px 0 0;padding-right:18px}
+.toolpath-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.toolpath-actions button{flex:1;font-size:11px;min-width:130px}
+.toolpath-small{font-size:10px;color:#9aabba;line-height:1.8;margin:7px 0 0}
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه آزمایشی · طراحی مولد هوش مصنوعی + سه‌بعدی</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
@@ -167,8 +178,34 @@
   </div>
   <div class="notice">خروجی این بخش فقط پرونده تنظیمات و گزارش بررسی است؛ نه مسیر ابزار و نه G-code. انتخاب نام کنترلر به‌تنهایی به معنی سازگاری دستگاه نیست. پست‌پروسسور باید با فایل نمونه سازنده، کنترلر واقعی و شبیه‌سازی اعتبارسنجی شود.</div>
   <p class="muted" id="camStatus" aria-live="polite">وضعیت: کنترلر هنوز شناسایی نشده است؛ تولید مسیر ابزار غیرفعال است.</p>
+
+  <section class="toolpath-workspace" id="toolpathWorkspace">
+    <h3>پیش‌نمایش مسیر ابزار · فاز ۰٫۴</h3>
+    <p class="muted">مسیر مرکز ابزار از روی خطوط برداری طرح استخراج می‌شود. طول مسیر، حاشیه ابزار تا لبه قطعه و عمق بررسی می‌شوند.</p>
+    <div class="cam-grid">
+      <label class="muted">فاصله اضافه از لبه قطعه (mm)
+        <input class="field" id="pathClearance" type="number" min="0" step="0.5" value="0">
+      </label>
+      <label class="muted">گام عمق هر پاس (mm)
+        <input class="field" id="pathStepDown" type="number" min="0.1" step="0.1" placeholder="طبق ابزار و ماشین واقعی">
+      </label>
+    </div>
+    <div class="toolpath-actions">
+      <button class="primary" id="buildToolpathPreview">ساخت پیش‌نمایش مسیر</button>
+      <button id="exportToolpathPlan" disabled>خروجی گزارش مسیر (JSON)</button>
+      <button id="clearToolpathPreview">پاک‌کردن پیش‌نمایش</button>
+    </div>
+    <svg class="toolpath-preview" id="toolpathPreview" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش مسیر دوبعدی ابزار">
+      <rect x="1" y="1" width="598" height="398" fill="#e6e0d4" stroke="#8b867d" stroke-width="2"></rect>
+      <text x="300" y="195" fill="#57534c" text-anchor="middle" font-size="13">برای استخراج مسیر ابزار، ابتدا یک طرح برداری بسازید.</text>
+    </svg>
+    <div class="toolpath-summary" id="toolpathSummary" data-state="idle" aria-live="polite">وضعیت: هنوز مسیر ابزار استخراج نشده است.</div>
+    <ul class="toolpath-details" id="toolpathDetails"></ul>
+    <p class="toolpath-small">محدودیت مهم: این نسخه مسیر مرکز ابزار را روی خط طرح نشان می‌دهد؛ جبران شعاع ابزار، مهار قطعه، فیکسچرها، محدوده محورها، ارتفاع ایمن و حرکت‌های واقعی ماشین را محاسبه نمی‌کند. این خروجی G-code نیست و نباید به کنترلر ارسال شود.</p>
+  </section>
+
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.3.1 — Engineering CAM Foundation</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.4.0 — Engineering CAM Foundation</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -186,7 +223,7 @@ function setSize(){const w=Math.max(10,+document.getElementById('width').value||
 document.getElementById('width').onchange=setSize;document.getElementById('height').onchange=setSize;
 function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
 function download(name,content,type){const blob=new Blob([content],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-function project(){return {app:'StoneCNC AI',version:'0.3.1',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,svg:svg.outerHTML}}
+function project(){return {app:'StoneCNC AI',version:'0.4.0',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,toolpath_preview:window.StoneCncToolpath?window.StoneCncToolpath.getLastPlan():null,svg:svg.outerHTML}}
 document.getElementById('save').onclick=()=>{download('stonecnc-project.json',JSON.stringify(project(),null,2),'application/json');statusEl.textContent='وضعیت: پروژه ذخیره شد'};
 document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',svg.outerHTML,'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
 document.getElementById('exportDxf').onclick=()=>{
@@ -503,4 +540,6 @@ function exportBinarySTL(){
 }
 document.getElementById('exportStl').addEventListener('click',exportBinarySTL);
 </script><script src="./cam-engine.js"></script>
+<script src="./toolpath-core.js"></script>
+<script src="./toolpath-engine.js"></script>
 </body></html>
