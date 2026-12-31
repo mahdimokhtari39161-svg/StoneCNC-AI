@@ -349,6 +349,7 @@ const server = http.createServer(async (req, res) => {
           /tokens per minute|\bTPM\b|Request too large|json_validate_failed/i.test(String(message) + " " + String(groqCode || ""));
         if (capacityError) {
           const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
+          fallback.designOptions = designOptions;
           const warning = /tokens per minute|\bTPM\b|Request too large/i.test(String(message))
             ? "محدودیت حجم/سهمیه درخواست Groq فعال شد؛ موتور هندسی داخلی طرح جایگزین ساخت."
             : "پاسخ ساختاریافته Groq قابل‌اعتبارسنجی نبود؛ موتور هندسی داخلی طرح جایگزین ساخت.";
@@ -370,6 +371,7 @@ const server = http.createServer(async (req, res) => {
       } catch (parseError) {
         console.error("[StoneCNC] Groq returned non-JSON design content", { model: data.model || null, finishReason: data?.choices?.[0]?.finish_reason || null });
         const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
+          fallback.designOptions = designOptions;
         return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "پاسخ متنی مدل JSON معتبر نبود؛ موتور هندسی داخلی طرح جایگزین ساخت." });
       }
       try {
@@ -380,6 +382,7 @@ const server = http.createServer(async (req, res) => {
       } catch (validationError) {
         console.error("[StoneCNC] Generated design failed geometry validation", { model: data.model || null, message: String(validationError.message).slice(0, 300) });
         const fallback = buildParametricOrnamentDesign(prompt, width, height, designOptions);
+          fallback.designOptions = designOptions;
         return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "هندسه پاسخ Groq قابل استفاده نبود؛ موتور هندسی داخلی طرح پارامتریک ساخت." });
       }
     } catch (err) {
