@@ -28,14 +28,6 @@
   function numberList(value){
     return (String(value||"").match(/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g)||[]).map(Number);
   }
-  function hasTransform(node){
-    let current=node;
-    while(current&&current!==design){
-      if(current.getAttribute&&current.getAttribute("transform"))return true;
-      current=current.parentElement;
-    }
-    return false;
-  }
   function pointsFor(node,warnings){
     const tag=node.tagName.toLowerCase(),attr=name=>Number(node.getAttribute(name)||0);
     if(tag==="g")return null;
@@ -81,21 +73,26 @@
     const sourceW=box&&box.width>0?box.width:(Number($("width").value)||600);
     const sourceH=box&&box.height>0?box.height:(Number($("height").value)||400);
     const sx=widthMm/sourceW,sy=heightMm/sourceH;
-    let skippedTransforms=0,pointTotal=0;
-    function visit(node){
-      if(!node)return;
+    let skippedTransforms=0,pointTotal=0,halted=false;
+    function visit(node,parentMatrix){
+      if(!node||halted)return;
       const tag=node.tagName?.toLowerCase();if(!tag)return;
-      if(hasTransform(node)){skippedTransforms++;return;}
-      if(tag==="g"){for(const child of Array.from(node.children))visit(child);return;}
+      const localMatrix=core.parseTransform(node.getAttribute("transform")||"");
+      if(!localMatrix){skippedTransforms++;warnings.push("یک عنصر با تبدیل SVG پشتیبانی‌نشده از استخراج کنار گذاشته شد.");return;}
+      const matrix=core.multiplyMatrix(parentMatrix,localMatrix);
+      if(tag==="g"){for(const child of Array.from(node.children))visit(child,matrix);return;}
       const geometry=pointsFor(node,warnings);if(!geometry)return;
-      const points=geometry.points.map(p=>({x:p.x*sx,y:p.y*sy}));
+      const points=geometry.points.map(p=>{
+        const transformed=core.transformPoint(matrix,p);
+        return {x:transformed.x*sx,y:transformed.y*sy};
+      });
       if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y))){warnings.push("یک عنصر دارای مختصات نامعتبر حذف شد.");return;}
       pointTotal+=points.length;
-      if(pointTotal>12000){warnings.push("برای جلوگیری از بار زیاد مرورگر، استخراج پس از ۱۲۰۰۰ نقطه متوقف شد.");return;}
+      if(pointTotal>12000){warnings.push("برای جلوگیری از بار زیاد مرورگر، استخراج پس از ۱۲۰۰۰ نقطه متوقف شد.");halted=true;return;}
       paths.push({id:"path-"+(paths.length+1),label:"عنصر "+(paths.length+1)+" · "+geometry.sourceType,sourceType:geometry.sourceType,closed:geometry.closed,points});
     }
-    for(const child of Array.from(design.children))visit(child);
-    if(skippedTransforms)warnings.push(skippedTransforms+" عنصر دارای تبدیل هندسی (transform) فعلاً استخراج نشد.");
+    for(const child of Array.from(design.children))visit(child,[1,0,0,1,0,0]);
+    if(skippedTransforms)warnings.push(skippedTransforms+" عنصر دارای تبدیل SVG نامعتبر یا پشتیبانی‌نشده حذف شد.");
     return {paths,warnings,sourceW,sourceH};
   }
   function addPathPreview(path,toolDiameter){

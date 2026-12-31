@@ -7,6 +7,56 @@
   const EPS=1e-7;
   const finite=v=>typeof v==="number"&&Number.isFinite(v);
   const positive=v=>finite(v)&&v>0;
+  const IDENTITY_MATRIX=[1,0,0,1,0,0];
+  function multiplyMatrix(a,b){
+    return [
+      a[0]*b[0]+a[2]*b[1],
+      a[1]*b[0]+a[3]*b[1],
+      a[0]*b[2]+a[2]*b[3],
+      a[1]*b[2]+a[3]*b[3],
+      a[0]*b[4]+a[2]*b[5]+a[4],
+      a[1]*b[4]+a[3]*b[5]+a[5]
+    ];
+  }
+  function transformPoint(matrix,point){
+    return {
+      x:matrix[0]*point.x+matrix[2]*point.y+matrix[4],
+      y:matrix[1]*point.x+matrix[3]*point.y+matrix[5]
+    };
+  }
+  function parseTransform(value){
+    const source=String(value||"").trim();
+    if(!source)return IDENTITY_MATRIX.slice();
+    const expression=/([A-Za-z]+)\\s*\\(([^)]*)\\)/g;
+    const numberPattern=/[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?/g;
+    let matrix=IDENTITY_MATRIX.slice(),offset=0,matched=false,match;
+    while((match=expression.exec(source))){
+      const gap=source.slice(offset,match.index);
+      if(gap.replace(/[\\s,]+/g,""))return null;
+      const raw=match[2],values=(raw.match(numberPattern)||[]).map(Number);
+      if(raw.replace(numberPattern,"").replace(/[\\s,]+/g,"")||values.some(v=>!finite(v)))return null;
+      const name=match[1],v=values;
+      let next=null;
+      if(name==="matrix"&&v.length===6)next=v.slice();
+      else if(name==="translate"&&(v.length===1||v.length===2))next=[1,0,0,1,v[0],v.length===2?v[1]:0];
+      else if(name==="scale"&&(v.length===1||v.length===2))next=[v[0],0,0,v.length===2?v[1]:v[0],0,0];
+      else if(name==="rotate"&&(v.length===1||v.length===3)){
+        const angle=v[0]*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+        const rotation=[c,s,-s,c,0,0];
+        if(v.length===1)next=rotation;
+        else{
+          const toCenter=[1,0,0,1,v[1],v[2]],fromCenter=[1,0,0,1,-v[1],-v[2]];
+          next=multiplyMatrix(multiplyMatrix(toCenter,rotation),fromCenter);
+        }
+      }else if(name==="skewX"&&v.length===1)next=[1,0,Math.tan(v[0]*Math.PI/180),1,0,0];
+      else if(name==="skewY"&&v.length===1)next=[1,Math.tan(v[0]*Math.PI/180),0,1,0,0];
+      if(!next||next.some(v=>!finite(v)))return null;
+      matrix=multiplyMatrix(matrix,next);
+      offset=expression.lastIndex;matched=true;
+    }
+    if(!matched||source.slice(offset).replace(/[\\s,]+/g,""))return null;
+    return matrix;
+  }
   function boundsOf(points){
     const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
     return {minX:Math.min(...xs),minY:Math.min(...ys),maxX:Math.max(...xs),maxY:Math.max(...ys)};
@@ -87,5 +137,5 @@
       ]
     };
   }
-  return Object.freeze({analyze,boundsOf,lengthOf});
+  return Object.freeze({analyze,boundsOf,lengthOf,parseTransform,multiplyMatrix,transformPoint});
 });

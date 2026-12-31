@@ -1,7 +1,7 @@
 # StoneCNC AI
 
 **Intelligent Stone Design & CNC Workflow**  
-Version 0.4.0 · Persian RTL web application
+Version 0.4.1 · Persian RTL web application
 
 ## Current capabilities
 
@@ -64,3 +64,11 @@ The CAM readiness panel is deliberately conservative: a selected controller fami
 ### Explicit limits of Phase 0.4
 
 This is **not a production toolpath generator**. It follows existing vector geometry as a centerline and does not apply cutter-radius compensation, pocketing, roughing, finishing, lead-in/out, ramping, tabs, fixture/clamp collision checks, travel-height planning, axis-limit checks, inverse-time control or machine kinematics. Transformed SVG groups and some compound/rounded shapes are skipped with warnings. No G-code or machine command is created. The JSON is a geometric preview record only and must not be sent to a CNC controller.
+
+
+### Phase 0.4.1 — SVG transform support
+
+- Applies standard 2D SVG transforms before converting vector geometry to millimetres: matrix, translate, scale, rotate, skewX and skewY.
+- Supports transformed decorative petals and nested groups in parametric and AI-generated drawings.
+- Unsupported or malformed transform syntax is reported and excluded instead of being guessed.
+- Adds unit tests for transform parsing, composition, centered rotation and scaling.
