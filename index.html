@@ -75,7 +75,7 @@
 .editor-help{margin:0;color:#9aabba;font-size:10px;line-height:1.7}
 @media(max-width:520px){.editor-tool-buttons button{flex:1 1 28%;min-width:0}}
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه ۰.۸.۰ · مدل‌سازی سه‌بعدی برداری</div></header>
+<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه ۰.۸.۱ · انتخاب و ویرایش اجزای برداری</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
 <div class="group"><span class="label">ورود طرح یا تصویر</span><button style="width:100%" id="pick">انتخاب تصویر از دستگاه</button><input class="file" type="file" id="imageFile" accept="image/*,.svg"><p class="muted">تصویر پیکسلی فقط مرجع است و به‌تنهایی حجم واقعی نمی‌سازد. مدل سه‌بعدی از مسیرهای برداری و مرزهای بسته تولید می‌شود.</p></div>
 <div class="group"><span class="label">ابعاد قطعه (میلی‌متر)</span><div class="grid2"><label class="muted">عرض<input class="field" id="width" type="number" value="600" min="10"></label><label class="muted">ارتفاع<input class="field" id="height" type="number" value="400" min="10"></label></div><label class="muted" style="display:block;margin-top:8px">ضخامت قطعات سه‌بعدی (mm)<input class="field" id="thickness" type="number" value="30" min="5" max="300"></label></div>
@@ -294,18 +294,29 @@
   </section>
 
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.8.0 — Vector-to-Solid 3D</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.8.1 — Vector Editor + Vector-to-Solid 3D</div></aside></main>
 <div class="footer">این نسخه طرح‌های برداری را به حجم‌های سه‌بعدی قابل مشاهده و فایل STL تبدیل می‌کند. هم‌پوشانی‌ها، اتحاد بولی، مسیر ابزار و پست‌پروسسور هنوز به بررسی و توسعه مستقل نیاز دارند.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
 function el(tag,attrs={}){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
+function markSelectable(node,label){
+ if(!node||node.nodeType!==1)return node;
+ node.setAttribute('data-editor-selectable','true');
+ node.setAttribute('tabindex','0');
+ node.setAttribute('role','button');
+ node.setAttribute('aria-label',label||('انتخاب عنصر برداری '+node.tagName.toLowerCase()));
+ node.style.cursor='move';
+ return node;
+}
+function markAllSelectable(){[...design.children].forEach((node,i)=>markSelectable(node,node.getAttribute('aria-label')||('جزء برداری '+(i+1))))}
+
 function addShape(type){snapshot();design.innerHTML='';if(importedImage){importedImage.remove();importedImage=null}const g=el('g',{fill:'none',stroke:'#66523b','stroke-width':'3','stroke-linejoin':'round'});
 if(type==='rect'){g.append(el('rect',{x:65,y:45,width:470,height:310,rx:8}));g.append(el('rect',{x:85,y:65,width:430,height:270,rx:5,'stroke-width':'1.5'}))}
 if(type==='arch'){g.append(el('path',{d:'M90 350 V180 A210 150 0 0 1 510 180 V350 Z'}));g.append(el('path',{d:'M115 350 V185 A185 125 0 0 1 485 185 V350','stroke-width':'1.5'}))}
 if(type==='flower'||type==='rosette'){let count=type==='flower'?8:12;for(let i=0;i<count;i++){let a=i*Math.PI*2/count,x=300+Math.cos(a)*78,y=200+Math.sin(a)*78;g.append(el('ellipse',{cx:x,cy:y,rx:type==='flower'?34:25,ry:type==='flower'?58:46,transform:'rotate('+(i*360/count)+' 300 200)'}))}g.append(el('circle',{cx:300,cy:200,r:48}));g.append(el('circle',{cx:300,cy:200,r:22}));g.append(el('circle',{cx:300,cy:200,r:115,'stroke-width':'1.5'}))}
 if(type==='border'){g.append(el('rect',{x:35,y:35,width:530,height:330}));g.append(el('rect',{x:65,y:65,width:470,height:270}));for(let x=85;x<520;x+=38){g.append(el('path',{d:'M'+x+' 35 l18 30 M'+x+' 365 l18 -30','stroke-width':'1.5'}))}for(let y=85;y<350;y+=38){g.append(el('path',{d:'M35 '+y+' l30 18 M565 '+y+' l-30 18','stroke-width':'1.5'}))}}
 if(type==='column'){g.append(el('path',{d:'M190 65 H410 L430 95 H170 Z M170 305 H430 L410 335 H190 Z M205 95 H395 V305 H205 Z'}));for(let x=225;x<=375;x+=30)g.append(el('path',{d:'M'+x+' 105 V295','stroke-width':'1.5'}))}
-design.append(g);empty.style.display='none';statusEl.textContent='وضعیت: طرح آماده شد';updateMini()}
+design.append(markSelectable(g,'گروه طرح آماده: '+({rect:'قاب مستطیلی',arch:'قوس معماری',flower:'گل تزئینی',rosette:'شمسه',border:'حاشیه سنگ',column:'ستون'}[type]||type)));empty.style.display='none';statusEl.textContent='وضعیت: طرح آماده شد';updateMini()}
 document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>addShape(b.dataset.shape));document.getElementById('pick').onclick=()=>document.getElementById('imageFile').click();
 document.getElementById('imageFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(importedImage)importedImage.remove();importedImage=el('image',{href:url,x:40,y:40,width:520,height:320,preserveAspectRatio:'xMidYMid meet',opacity:'.85'});design.innerHTML='';svg.insertBefore(importedImage,design);empty.style.display='none';statusEl.textContent='وضعیت: تصویر مرجع وارد شد';updateMini()};
 function setSize(){const w=Math.max(10,+document.getElementById('width').value||600),h=Math.max(10,+document.getElementById('height').value||400);svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.querySelector(':scope > rect').setAttribute('width',w-2);svg.querySelector(':scope > rect').setAttribute('height',h-2);updateMini()}
@@ -416,7 +427,7 @@ function finishEditorDrag(){
 }
 svg.addEventListener('pointerdown',event=>{
  if(event.button!==0)return;
- const target=event.target instanceof Element?event.target.closest('path,circle,ellipse,rect,line,polygon,polyline,g'):null;
+ const target=event.target instanceof Element?event.target.closest('[data-editor-selectable],path,circle,ellipse,rect,line,polygon,polyline,g'):null;
  const node=directDesignChild(target);
  if(!node){if(event.target===svg||event.target.tagName==='rect')clearEditorSelection();return}
  if(selectedNode!==node)selectEditorNode(node);
@@ -466,14 +477,32 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();document.getElementById('editorDelete').click()}
  if(event.key==='Escape')clearEditorSelection();
 });
-const editorObserver=new MutationObserver(()=>{if(selectedNode&&!design.contains(selectedNode))clearEditorSelection()});
+const editorObserver=new MutationObserver(records=>{
+ records.forEach(record=>record.addedNodes.forEach(node=>{
+  if(node.nodeType===1&&node.parentNode===design)markSelectable(node);
+ }));
+ if(selectedNode&&!design.contains(selectedNode))clearEditorSelection();
+});
 editorObserver.observe(design,{childList:true,subtree:true});
+design.addEventListener('click',event=>{
+ const target=event.target instanceof Element?event.target.closest('[data-editor-selectable]'):null;
+ const node=directDesignChild(target);
+ if(node)selectEditorNode(node);
+});
+design.addEventListener('keydown',event=>{
+ if(event.key!=='Enter'&&event.key!==' ')return;
+ const target=event.target instanceof Element?event.target.closest('[data-editor-selectable]'):null;
+ const node=directDesignChild(target);
+ if(!node)return;
+ event.preventDefault();selectEditorNode(node);
+});
+markAllSelectable();
 updateEditorToolbar();
 
-document.getElementById('addRect').onclick=()=>{const x=+prompt('فاصله از چپ (mm)','80'),y=+prompt('فاصله از بالا (mm)','60'),w=+prompt('عرض مستطیل (mm)','200'),h=+prompt('ارتفاع مستطیل (mm)','120');if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return;snapshot();design.append(el('rect',{x,y,width:w,height:h,fill:'none',stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: مستطیل دلخواه اضافه شد'};
-document.getElementById('addCircle').onclick=()=>{const cx=+prompt('مرکز دایره از چپ (mm)','300'),cy=+prompt('مرکز دایره از بالا (mm)','200'),r=+prompt('شعاع (mm)','60');if(![cx,cy,r].every(Number.isFinite)||r<=0)return;snapshot();design.append(el('circle',{cx,cy,r,fill:'none',stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: دایره اضافه شد'};
-document.getElementById('addLine').onclick=()=>{const x1=+prompt('X شروع (mm)','80'),y1=+prompt('Y شروع (mm)','80'),x2=+prompt('X پایان (mm)','300'),y2=+prompt('Y پایان (mm)','180');if(![x1,y1,x2,y2].every(Number.isFinite))return;snapshot();design.append(el('line',{x1,y1,x2,y2,stroke:'#9a542c','stroke-width':'2'}));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: خط اضافه شد'};
-document.getElementById('addText').onclick=()=>{const value=prompt('متن حکاکی را وارد کنید','NEW SUN STONE');if(!value)return;const x=+prompt('موقعیت افقی متن (mm)','100'),y=+prompt('موقعیت عمودی متن (mm)','200'),size=+prompt('ارتفاع متن (mm)','24');if(![x,y,size].every(Number.isFinite)||size<=0)return;snapshot();const t=el('text',{x,y,'font-size':size,fill:'none',stroke:'#9a542c','stroke-width':'.7'});t.textContent=value;design.append(t);empty.style.display='none';updateMini();statusEl.textContent='وضعیت: متن اضافه شد؛ متن در DXF این نسخه صادر نمی‌شود'};
+document.getElementById('addRect').onclick=()=>{const x=+prompt('فاصله از چپ (mm)','80'),y=+prompt('فاصله از بالا (mm)','60'),w=+prompt('عرض مستطیل (mm)','200'),h=+prompt('ارتفاع مستطیل (mm)','120');if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return;snapshot();design.append(markSelectable(el('rect',{x,y,width:w,height:h,fill:'none',stroke:'#9a542c','stroke-width':'2'}),'مستطیل دلخواه'));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: مستطیل دلخواه اضافه شد'};
+document.getElementById('addCircle').onclick=()=>{const cx=+prompt('مرکز دایره از چپ (mm)','300'),cy=+prompt('مرکز دایره از بالا (mm)','200'),r=+prompt('شعاع (mm)','60');if(![cx,cy,r].every(Number.isFinite)||r<=0)return;snapshot();design.append(markSelectable(el('circle',{cx,cy,r,fill:'none',stroke:'#9a542c','stroke-width':'2'}),'دایره'));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: دایره اضافه شد'};
+document.getElementById('addLine').onclick=()=>{const x1=+prompt('X شروع (mm)','80'),y1=+prompt('Y شروع (mm)','80'),x2=+prompt('X پایان (mm)','300'),y2=+prompt('Y پایان (mm)','180');if(![x1,y1,x2,y2].every(Number.isFinite))return;snapshot();design.append(markSelectable(el('line',{x1,y1,x2,y2,stroke:'#9a542c','stroke-width':'2'}),'خط مستقیم'));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: خط اضافه شد'};
+document.getElementById('addText').onclick=()=>{const value=prompt('متن حکاکی را وارد کنید','NEW SUN STONE');if(!value)return;const x=+prompt('موقعیت افقی متن (mm)','100'),y=+prompt('موقعیت عمودی متن (mm)','200'),size=+prompt('ارتفاع متن (mm)','24');if(![x,y,size].every(Number.isFinite)||size<=0)return;snapshot();const t=el('text',{x,y,'font-size':size,fill:'none',stroke:'#9a542c','stroke-width':'.7'});t.textContent=value;design.append(markSelectable(t,'متن حکاکی'));empty.style.display='none';updateMini();statusEl.textContent='وضعیت: متن اضافه شد؛ متن در DXF این نسخه صادر نمی‌شود'};
 document.getElementById('clear').onclick=()=>{snapshot();design.innerHTML='';if(importedImage){importedImage.remove();importedImage=null}empty.style.display='block';statusEl.textContent='وضعیت: صفحه پاک شد';updateMini()};
 refreshHistory();
 // Groq AI client: API key stays on the backend.
@@ -598,7 +627,7 @@ function applyAIDesign(append){
   design.innerHTML='';
   if(importedImage){importedImage.remove();importedImage=null}
  }
- lastAIDesign.elements.forEach(item=>{const n=createAIVectorElement(item);if(n)design.append(n)});
+ lastAIDesign.elements.forEach((item,index)=>{const n=createAIVectorElement(item);if(n)design.append(markSelectable(n,'طرح هوشمند · عنصر '+(index+1)))});
  svg.setAttribute('viewBox','0 0 '+lastAIDesign.width+' '+lastAIDesign.height);
  document.getElementById('width').value=lastAIDesign.width;
  document.getElementById('height').value=lastAIDesign.height;
