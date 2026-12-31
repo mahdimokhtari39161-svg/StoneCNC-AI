@@ -53,7 +53,7 @@
 <div class="group"><span class="label">ابعاد قطعه (میلی‌متر)</span><div class="grid2"><label class="muted">عرض<input class="field" id="width" type="number" value="600" min="10"></label><label class="muted">ارتفاع<input class="field" id="height" type="number" value="400" min="10"></label></div><label class="muted" style="display:block;margin-top:8px">ضخامت سنگ (mm)<input class="field" id="thickness" type="number" value="30" min="5" max="300"></label></div>
 <div class="group"><span class="label">تنظیمات اولیه حکاکی</span><div class="grid2"><label class="muted">عمق (mm)<input class="field" id="depth" type="number" value="5" min="0" step=".5"></label><label class="muted">قطر ابزار (mm)<input class="field" id="tool" type="number" value="6" min=".1" step=".1"></label></div><p class="muted">این مقادیر فعلاً مشخصات پروژه‌اند و هنوز مسیر ابزار یا دستور قابل اجرای دستگاه تولید نمی‌کنند.</p></div><div class="group"><button id="clear" style="width:100%">پاک‌کردن صفحه طراحی</button></div></aside>
 <section class="stage"><div class="panel stagebar"><strong>میز طراحی سنگ</strong><div class="actions"><button id="save">ذخیره پروژه</button><button class="primary" id="exportSvg">خروجی SVG</button><button id="exportDxf">خروجی DXF</button><button id="exportStl">مدل سه‌بعدی STL برای Rhino</button></div></div>
-<div class="panel stagebar viewbar"><div class="actions" style="max-width:330px"><button id="view2d" class="primary">نمای دوبعدی</button><button id="view3d">نمای سه‌بعدی واقعی</button></div><span class="muted">در نمای سه‌بعدی، هندسه سطح از طرح ساخته می‌شود. خروجی STL یک مش سه‌بعدی قابل ورود به Rhino است؛ مسیر ابزار CNC باید در CAM ساخته و شبیه‌سازی شود.</span></div>
+<div class="panel stagebar viewbar"><div class="actions" style="max-width:330px"><button id="view2d" class="primary">نمای دوبعدی</button><button id="view3d">نمای سه‌بعدی واقعی</button></div><span class="muted">در نمای سه‌بعدی، ابتدا بدنه واقعی قطعه و سپس سطح برجسته/حکاکی طرح نمایش داده می‌شود. فایل STL مش سه‌بعدی است و برای ساخت به CAM و شبیه‌سازی نیاز دارد.</span></div>
 <div class="canvas" id="canvas"><svg id="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح سنگ"><rect x="1" y="1" width="598" height="398" rx="8" fill="#eee9df" stroke="#8c8376" stroke-width="2"/><g id="design"></g></svg><div class="empty" id="empty"><b>میز طراحی آماده است</b><span>برای شروع یکی از طرح‌های آماده را انتخاب کنید یا تصویر مرجع وارد کنید.</span></div></div>
 <div id="threeView" class="three-view" hidden><div id="threeHost"></div><div id="threeLoading">در حال آماده‌سازی مدل سه‌بعدی سنگ...</div><div class="three-help">ماوس را بکشید: چرخش مدل · اسکرول: بزرگ‌نمایی · راست‌کلیک و کشیدن: جابه‌جایی</div></div>
 <div class="panel status"><span>واحد اندازه‌گیری: میلی‌متر</span><span id="status">وضعیت: آماده طراحی</span><span class="pill" id="viewStatus">پیش‌نمایش دوبعدی</span></div></section>
@@ -354,7 +354,7 @@ updateMini();
 <script type="module">
 const threeHost=document.getElementById('threeHost'),threeLoading=document.getElementById('threeLoading'),threeView=document.getElementById('threeView'),canvas2d=document.getElementById('canvas');
 const view2d=document.getElementById('view2d'),view3d=document.getElementById('view3d'),viewStatus=document.getElementById('viewStatus');
-let THREE,OrbitControls,renderer,scene,camera,controls,slab,topMaterial,topTexture,bumpTexture,stoneCanvas,reliefCanvas,stoneCtx,reliefCtx,threeReady=false,frameId=null,reliefGeometry=null,reliefMesh=null;
+let THREE,OrbitControls,renderer,scene,camera,controls,slab,baseSlab,topMaterial,topTexture,bumpTexture,stoneCanvas,reliefCanvas,stoneCtx,reliefCtx,threeReady=false,frameId=null,reliefGeometry=null,reliefMesh=null;
 let resizeObserver=null,lastReliefPixels=null,lastReliefCols=0,lastReliefRows=0,sideMesh=null,sideMaterial=null;
 function say3dError(message){threeLoading.style.display='grid';threeLoading.textContent=message;viewStatus.textContent='خطا در بارگذاری سه‌بعدی';}
 function makeStoneTexture(){
@@ -432,7 +432,6 @@ function rebuildReliefSurface(){
  for(let y=0;y<rows-1;y++){addSide((y+1)*cols,y*cols);addSide(y*cols+cols-1,(y+1)*cols+cols-1)}
  const sideGeo=new THREE.BufferGeometry();sideGeo.setAttribute('position',new THREE.Float32BufferAttribute(sideVerts,3));sideGeo.computeVertexNormals();
  sideMesh=new THREE.Mesh(sideGeo,sideMaterial);sideMesh.castShadow=true;sideMesh.receiveShadow=true;slab.add(sideMesh);
- const bottom=new THREE.Mesh(new THREE.PlaneGeometry(w-.055,h-.055),sideMaterial);bottom.position.z=bottomZ;slab.add(bottom);
 }
 function buildSlab(){
  if(!threeReady)return;
@@ -441,7 +440,11 @@ function buildSlab(){
  if(slab){scene.remove(slab);slab.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
  sideMaterial=new THREE.MeshStandardMaterial({color:0xb8a58b,roughness:.78,metalness:.02,side:THREE.DoubleSide});
  slab=new THREE.Group();slab.rotation.x=0;scene.add(slab);
- controls.target.set(0,0,0);const maxDim=Math.max(w,h);camera.position.set(maxDim*1.05,-maxDim*1.25,maxDim*1.75);camera.up.set(0,0,1);camera.lookAt(0,0,0);controls.update();
+ // A visible solid stone body is created immediately; the detailed relief overlays it after the SVG texture loads.
+ const baseMaterials=[sideMaterial,sideMaterial,sideMaterial,sideMaterial,topMaterial,sideMaterial];
+ baseSlab=new THREE.Mesh(new THREE.BoxGeometry(w-.055,h-.055,depth),baseMaterials);
+ baseSlab.position.set(0,0,0);baseSlab.castShadow=true;baseSlab.receiveShadow=true;slab.add(baseSlab);
+ controls.target.set(0,0,0);const maxDim=Math.max(w,h);camera.position.set(maxDim*1.18,-maxDim*1.45,maxDim*2.05);camera.up.set(0,0,1);camera.lookAt(0,0,0);controls.update();
  if(lastReliefPixels)rebuildReliefSurface();
  update3DTexture();
 }
@@ -467,7 +470,16 @@ async function init3D(){
  }catch(e){console.error('StoneCNC 3D initialization failed:',e);say3dError('سه‌بعدی بارگذاری نشد: '+(e&&e.message?e.message:'خطای موتور گرافیکی')+'. اینترنت، WebGL و اجازه اجرای ماژول‌ها را بررسی کنید.')}
 }
 function show2D(){threeView.hidden=true;canvas2d.style.display='grid';view2d.classList.add('primary');view3d.classList.remove('primary');viewStatus.textContent='پیش‌نمایش دوبعدی'}
-async function show3D(){canvas2d.style.display='none';threeView.hidden=false;view2d.classList.remove('primary');view3d.classList.add('primary');viewStatus.textContent='در حال ساخت مدل سه‌بعدی...';await init3D();if(threeReady){resize3D();buildSlab();threeLoading.style.display='none'}}
+async function show3D(){
+ canvas2d.style.display='none';threeView.hidden=false;view2d.classList.remove('primary');view3d.classList.add('primary');
+ viewStatus.textContent='در حال ساخت مدل سه‌بعدی...';threeLoading.style.display='grid';threeLoading.textContent='در حال آماده‌سازی مدل سنگ...';
+ await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ await init3D();
+ if(threeReady){
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  resize3D();buildSlab();renderer.render(scene,camera);threeLoading.style.display='none';
+ }
+}
 view2d.addEventListener('click',show2D);view3d.addEventListener('click',show3D);
 const designObserver=new MutationObserver(()=>{if(threeReady&&!threeView.hidden)update3DTexture()});designObserver.observe(document.getElementById('design'),{childList:true,subtree:true,attributes:true,characterData:true});
 ['width','height','thickness'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{if(threeReady)buildSlab()}));
