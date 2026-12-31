@@ -1,7 +1,7 @@
 # StoneCNC AI
 
 **Intelligent Stone Design & CNC Workflow**  
-Version 0.5.0 · Persian RTL web application
+Version 0.6.0 · Persian RTL web application
 
 ## Current capabilities
 
@@ -88,3 +88,15 @@ This is **not a production toolpath generator**. It follows existing vector geom
 ### Explicit limits of Phase 0.5
 
 This is a **2D geometric compensation preview**, not a production cutter-compensation engine. It does not perform robust polygon boolean cleanup, offset all spline/NURBS curves natively, pocket clearing, lead-in/out, entry ramps, tabs, fixture collision detection, machine travel-limit checks or controller-specific cutter compensation. Complex or narrow offsets are rejected rather than automatically repaired. No G-code is generated.
+
+
+## Phase 0.6 — Professional design direction controls
+- Adds selectable art direction: Persian/Islamic, classical European, botanical arabesque, modern geometric and minimal luxury.
+- Adds composition types: architectural panel, central medallion, arch/mihrab, capital, continuous border and free composition.
+- Adds symmetry controls: automatic, 8-fold, 12-fold, 16-fold, bilateral and controlled asymmetry.
+- Adds detail levels with bounded path-count targets to keep designs readable and stay within the Groq account's request-token budget.
+- Sends the selected design profile to the API and builds the generation brief dynamically, avoiding the previous one-size-fits-all central-medallion prompt.
+- Preserves the user's written brief as the subject-specific design requirement; selected styles guide the visual language rather than overriding the requested subject.
+- The internal parametric fallback uses the selected symmetry and selected composition family as a best-effort local alternative.
+
+These controls improve design direction and variety; they do not guarantee manufacturability. Every AI-generated vector drawing still requires geometry inspection and CAM simulation before machining.
