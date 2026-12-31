@@ -40,7 +40,9 @@ function readRequestJson(req, maxBytes = 24000) {
 }
 
 function safeDesign(raw, width, height) {
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.elements)) throw new Error("ساختار طرح تولیدشده معتبر نیست.");
+  if (!raw || typeof raw !== "object") throw new Error("ساختار طرح تولیدشده معتبر نیست.");
+  const sourceElements = Array.isArray(raw.elements) ? raw.elements : (Array.isArray(raw.paths) ? raw.paths.map(d => ({ type: "path", d, stroke: raw.stroke || "#70543b", fill: "none", strokeWidth: raw.strokeWidth || 2, opacity: 1 })) : []);
+  if (!sourceElements.length) throw new Error("هوش مصنوعی مسیر برداری تولید نکرد.");
   const limit = Math.max(width, height) * 3;
   const number = (v, fallback = 0) => {
     const n = Number(v);
@@ -48,7 +50,7 @@ function safeDesign(raw, width, height) {
   };
   const color = (v, fallback) => typeof v === "string" && /^(#[0-9a-f]{3,8}|none|transparent)$/i.test(v) ? v : fallback;
   const elements = [];
-  for (const item of raw.elements.slice(0, 100)) {
+  for (const item of sourceElements.slice(0, 140)) {
     if (!item || typeof item !== "object") continue;
     const type = String(item.type || "").toLowerCase();
     const base = { type, stroke: color(item.stroke, "#69543d"), fill: color(item.fill, "none"),
@@ -101,7 +103,7 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
-    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY) });
+    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "json_object" });
   }
 
   if (req.method === "POST" && url.pathname === "/api/design") {
@@ -121,16 +123,18 @@ const server = http.createServer(async (req, res) => {
     if (mode !== "generate" && !currentSvg) return send(res, 400, { error: "برای بهبود یا ایجاد تنوع، ابتدا یک طرح روی میز طراحی قرار دهید." });
 
     const system = [
-      "تو یک طراح ارشد بین‌المللی سنگ، معماری و نقش‌برجسته هستی و برای StoneCNC AI طرح برداری SVG تولید می‌کنی.",
-      "فقط یک شیء JSON معتبر برگردان؛ هیچ توضیح یا markdown بیرون JSON ننویس.",
-      "ساختار خروجی دقیقاً شامل title (رشته)، concept (رشته فارسی کوتاه) و elements (آرایه عناصر برداری) باشد.",
-      "هر عنصر باید تمام فیلدهای schema را داشته باشد: type,d,cx,cy,r,rx,ry,x,y,width,height,x1,y1,x2,y2,points,stroke,fill,strokeWidth,opacity. فیلدهای نامربوط را با رشته خالی یا عدد صفر پر کن؛ stroke و fill را با رنگ معتبر مثل #69543d یا none پر کن.",
-      "برای path فقط ویژگی d را با دستورهای استاندارد SVG بساز. برای circle از cx,cy,r؛ ellipse از cx,cy,rx,ry؛ rect از x,y,width,height,rx؛ line از x1,y1,x2,y2؛ polygon از points استفاده کن.",
-      "همه مختصات باید در محدوده viewBox داده‌شده و بر اساس میلی‌متر باشند. فقط عناصر هندسی برداری تولید کن؛ HTML، script، image، filter، foreignObject، CSS، متن یا لینک ممنوع است.",
-      "طرح باید متقارن و دقیق باشد مگر درخواست خلاف آن را گفته باشد، فضای خالی و حاشیه امن داشته باشد و از جزئیات تکرارشونده و خطوط تزئینی برای کیفیت حرفه‌ای استفاده کند.",
-      "برای طرح تزئینی ساده کمتر از ۱۵ عنصر نساز؛ برای طرح پیچیده معمولاً ۲۵ تا ۶۰ عنصر بساز. از هندسه تمیز، خطوط بسته برای نواحی حکاکی و ترکیب چند لایه استفاده کن.",
-      "برای path تنها از M,L,H,V,C,S,Q,T,A,Z و اعداد استفاده کن. مقدار stroke و fill فقط رنگ hex یا none باشد. همه فیلدهای خروجی JSON را دقیقاً مطابق schema تحویل بده.",
-      "خروجی را برای ساخت مفهومی روی سنگ پیشنهاد بده؛ ضخامت واقعی، ابزار و مسیر ماشین را تضمین نکن."
+      "You are the principal ornamental architect and stone-carving vector designer for StoneCNC AI.",
+      "Return exactly one valid JSON object with title (string), concept (Persian string), and elements (array). Do not return markdown, commentary, code fences, or any keys beyond those three.",
+      "Each element must be an SVG path object with exactly these keys: type, d, stroke, fill, strokeWidth, opacity. Set type to path. d must be a valid SVG path string. stroke and fill must be a hex color or none. strokeWidth and opacity must be numbers.",
+      "Design quality is the top priority: create a premium, bespoke architectural stone ornament, not a simple icon, clip-art, logo, generic flower, or a few concentric circles.",
+      "Build a clear visual hierarchy: a strong central medallion or focal motif, carefully balanced secondary motifs, layered framing, rhythmic negative space, and a coherent outer silhouette. Use precise rotational or bilateral symmetry unless the brief asks otherwise.",
+      "For Persian and Islamic motifs, use sophisticated girih geometry, interlaced star polygons, layered rosettes, fine arabesque vines, acanthus leaves, palmettes, and flowing S-curves. Compose these as a coherent ornament rather than unrelated repeated shapes.",
+      "For architectural motifs, respect architectural proportions, structural thickness, repeated mouldings, layered borders, and clean transitions. For relief work, distinguish foreground and background regions using closed paths where possible.",
+      "Use smooth cubic and quadratic curves, clean joins, controlled line weights, and deliberate spacing. Avoid accidental intersections, tangled paths, tiny islands, open fragments, and paths outside the drawing area.",
+      "Create approximately 30 to 65 distinct path elements for a detailed design. Prefer many well-composed elements over a few crude shapes. Do not duplicate the same path with small changes.",
+      "All coordinates must fit inside the provided viewBox with a safe margin of at least 4 percent. Use only SVG path commands M,L,H,V,C,S,Q,T,A,Z and numeric coordinates. Each d string must be under 5000 characters.",
+      "Use stroke colors from restrained stone-carving tones such as #70543b, #9a744f, or #4d443c; fill should usually be none for line engraving, or a restrained solid fill when a closed relief region is needed. Never draw the background.",
+      "If the request is broad, choose a sophisticated, production-minded interpretation suitable for premium natural stone, with a complete composition and detailed finishing."
     ].join("\n");
     const userPayload = {
       task: mode === "refine" ? "طرح موجود را حرفه‌ای‌تر بازطراحی کن و خروجی کامل جدید بده." :
@@ -149,68 +153,41 @@ const server = http.createServer(async (req, res) => {
         body: JSON.stringify({
           model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
           messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(userPayload) }],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "stonecnc_vector_design",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  concept: { type: "string" },
-                  elements: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        type: { type: "string", enum: ["path", "circle", "ellipse", "rect", "line", "polygon"] },
-                        d: { type: "string" },
-                        cx: { type: "number" },
-                        cy: { type: "number" },
-                        r: { type: "number" },
-                        rx: { type: "number" },
-                        ry: { type: "number" },
-                        x: { type: "number" },
-                        y: { type: "number" },
-                        width: { type: "number" },
-                        height: { type: "number" },
-                        x1: { type: "number" },
-                        y1: { type: "number" },
-                        x2: { type: "number" },
-                        y2: { type: "number" },
-                        points: { type: "string" },
-                        stroke: { type: "string" },
-                        fill: { type: "string" },
-                        strokeWidth: { type: "number" },
-                        opacity: { type: "number" }
-                      },
-                      required: ["type", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2", "points", "stroke", "fill", "strokeWidth", "opacity"],
-                      additionalProperties: false
-                    }
-                  }
-                },
-                required: ["title", "concept", "elements"],
-                additionalProperties: false
-              }
-            }
-          },
-          temperature: 0.65,
-          max_completion_tokens: 6500
+          response_format: { type: "json_object" },
+          temperature: 0.82,
+          max_completion_tokens: 7500
         }),
         signal: AbortSignal.timeout(60000)
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
         const message = data?.error?.message || "خطا در ارتباط با سرویس Groq.";
-        return send(res, upstream.status >= 500 ? 502 : upstream.status, { error: message });
+        console.error("[StoneCNC] Groq design request failed", { status: upstream.status, code: data?.error?.code || null, message: String(message).slice(0, 400), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b" });
+        return send(res, upstream.status >= 500 ? 502 : upstream.status, { error: message, stage: "groq_api" });
       }
       const content = data?.choices?.[0]?.message?.content || "";
       let parsed;
-      try { parsed = JSON.parse(String(content)); }
-      catch { return send(res, 502, { error: "پاسخ هوش مصنوعی قابل تبدیل به طرح نبود؛ دوباره تلاش کنید." }); }
-      const design = safeDesign(parsed, width, height);
-      return send(res, 200, { ok: true, design, model: data.model });
+      try {
+        let clean = String(content).trim();
+        clean = clean.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+        try { parsed = JSON.parse(clean); }
+        catch {
+          const first = clean.indexOf("{"), last = clean.lastIndexOf("}");
+          if (first < 0 || last <= first) throw new Error("پاسخ JSON پیدا نشد.");
+          parsed = JSON.parse(clean.slice(first, last + 1));
+        }
+      } catch (parseError) {
+        console.error("[StoneCNC] Groq returned non-JSON design content", { model: data.model || null, finishReason: data?.choices?.[0]?.finish_reason || null });
+        return send(res, 502, { error: "پاسخ هوش مصنوعی JSON معتبر نبود. دوباره با شرح کوتاه‌تر امتحان کنید.", stage: "json_parse" });
+      }
+      try {
+        const design = safeDesign(parsed, width, height);
+        console.log("[StoneCNC] Design generated", { model: data.model || null, elements: design.elementCount, mode });
+        return send(res, 200, { ok: true, design, model: data.model });
+      } catch (validationError) {
+        console.error("[StoneCNC] Generated design failed geometry validation", { model: data.model || null, message: String(validationError.message).slice(0, 300) });
+        return send(res, 502, { error: validationError.message || "هندسه قابل استفاده‌ای تولید نشد.", stage: "geometry_validation" });
+      }
     } catch (err) {
       return send(res, 502, { error: err.message || "ارتباط با سرویس هوش مصنوعی برقرار نشد." });
     }
