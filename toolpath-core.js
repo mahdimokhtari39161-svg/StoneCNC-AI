@@ -22,7 +22,7 @@
     const width=Number(input.width_mm),height=Number(input.height_mm),thickness=Number(input.stockThickness_mm);
     const depth=Number(input.depth_mm),toolDiameter=Number(input.toolDiameter_mm);
     const clearance=input.clearance_mm===undefined?0:Number(input.clearance_mm);
-    const stepDown=input.stepDown_mm===undefined||input.stepDown_mm===""?null:Number(input.stepDown_mm);
+    const stepDown=input.stepDown_mm===undefined||input.stepDown_mm===null||input.stepDown_mm===""?null:Number(input.stepDown_mm);
     if(!positive(width)||!positive(height)) blockers.push("ابعاد عرض و ارتفاع قطعه باید بزرگ‌تر از صفر باشند.");
     if(!positive(thickness)) blockers.push("ضخامت واقعی قطعه معتبر نیست.");
     if(!finite(depth)||depth<0) blockers.push("عمق عملیات نامعتبر است.");
