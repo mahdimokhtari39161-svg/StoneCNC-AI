@@ -20,6 +20,14 @@
 .ai-result-actions button{font-size:10px;padding:8px 4px}
 .ai-meta{font-size:10px;line-height:1.8;color:#c0ccd4}
 .ai-workspace .field{background:#111b24}
+.ai-design-controls{margin:10px 0 8px;padding:10px;border:1px solid #465a67;border-radius:10px;background:#111b24}
+.ai-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ai-control-grid label{display:block;font-size:10px;line-height:1.7}
+.ai-control-grid .field{margin-top:4px;padding:8px;font-size:11px}
+.ai-control-hint{margin:8px 0 0;color:#94a8b6;font-size:10px;line-height:1.8}
+.ai-result-head{flex-wrap:wrap}
+@media(max-width:520px){.ai-control-grid{grid-template-columns:1fr}}
+
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(0,1fr) 310px}.right{grid-column:auto;display:block}}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.right{grid-column:auto}}
 
@@ -72,6 +80,49 @@
 <label class="label">نشانی امن سرور Groq / Render</label><input class="field" id="aiEndpoint" placeholder="https://your-service.onrender.com" dir="ltr">
 <p class="muted">کلید API فقط روی سرور می‌ماند و در این صفحه ذخیره نمی‌شود.</p>
 <label class="label">شرح طرح موردنظر</label><textarea class="field" id="aiPrompt" rows="5" style="resize:vertical" placeholder="مثلاً یک شمسه ایرانی بسیار ظریف با ۱۲ پر، لایه‌های متقارن، حاشیه اسلیمی و مناسب حکاکی روی مرمر سفید طراحی کن..."></textarea>
+
+<div class="ai-design-controls" aria-label="کنترل‌های سبک و ترکیب‌بندی طرح">
+  <div class="ai-control-grid">
+    <label class="muted">سبک هنری
+      <select class="field" id="aiStyle">
+        <option value="persian" selected>ایرانی و اسلامی</option>
+        <option value="classical">کلاسیک اروپایی</option>
+        <option value="botanical">گیاهی و اسلیمی</option>
+        <option value="modern">مدرن هندسی</option>
+        <option value="minimal">مینیمال لوکس</option>
+      </select>
+    </label>
+    <label class="muted">نوع ترکیب‌بندی
+      <select class="field" id="aiComposition">
+        <option value="panel" selected>پنل و قاب مستطیلی</option>
+        <option value="medallion">مدالیون مرکزی</option>
+        <option value="arch">قوس و محراب</option>
+        <option value="capital">سرستون و قطعه معماری</option>
+        <option value="border">حاشیه و نوار تزئینی</option>
+        <option value="free">ترکیب آزاد بر اساس شرح</option>
+      </select>
+    </label>
+    <label class="muted">تقارن هندسی
+      <select class="field" id="aiSymmetry">
+        <option value="auto" selected>تشخیص هوشمند از شرح</option>
+        <option value="radial8">۸ پر</option>
+        <option value="radial12">۱۲ پر</option>
+        <option value="radial16">۱۶ پر</option>
+        <option value="bilateral">تقارن دوطرفه</option>
+        <option value="free">نامتقارن کنترل‌شده</option>
+      </select>
+    </label>
+    <label class="muted">میزان جزئیات
+      <select class="field" id="aiDetail">
+        <option value="balanced">متوازن</option>
+        <option value="high" selected>زیاد و حرفه‌ای</option>
+        <option value="intricate">بسیار ظریف و پرجزئیات</option>
+      </select>
+    </label>
+  </div>
+  <p class="ai-control-hint">این تنظیمات در طراحی هوشمند و نسخه‌های متفاوت اعمال می‌شوند؛ شرح شما همچنان موضوع اصلی طراحی است.</p>
+</div>
+
 <div class="ai-shortcuts">
 <button class="ai-chip" data-ai-prompt="یک شمسه ایرانی ۱۲ پر با هندسه دقیق، حاشیه چندلایه و جزئیات اسلیمی طراحی کن.">شمسه ایرانی</button>
 <button class="ai-chip" data-ai-prompt="یک قاب سلطنتی کلاسیک با قوس معماری، گل‌وبوته متقارن و حاشیه برجسته طراحی کن.">قاب سلطنتی</button>
@@ -356,6 +407,12 @@ async function requestAIDesign(mode){
   const response=await fetch(base+'/api/design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
    prompt,width:+document.getElementById('width').value||600,height:+document.getElementById('height').value||400,
    material:document.getElementById('material').value,operation:document.getElementById('operation').value,
+   designOptions:{
+    style:document.getElementById('aiStyle').value,
+    composition:document.getElementById('aiComposition').value,
+    symmetry:document.getElementById('aiSymmetry').value,
+    detail:document.getElementById('aiDetail').value
+   },
    mode,currentSvg:mode==='generate'?'':svg.outerHTML
   })});
   const data=await response.json();
