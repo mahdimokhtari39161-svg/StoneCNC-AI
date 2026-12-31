@@ -5,6 +5,15 @@ const path = require("node:path");
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "*").split(",").map(v => v.trim());
+const requestBuckets = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const bucket = requestBuckets.get(ip) || { start: now, count: 0 };
+  if (now - bucket.start > 60_000) { bucket.start = now; bucket.count = 0; }
+  bucket.count += 1;
+  requestBuckets.set(ip, bucket);
+  return bucket.count > 12;
+}
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
   res.writeHead(status, { "Content-Type": type, "X-Content-Type-Options": "nosniff" });
