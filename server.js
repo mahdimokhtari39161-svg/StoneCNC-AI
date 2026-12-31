@@ -20,6 +20,74 @@ function send(res, status, body, type = "application/json; charset=utf-8") {
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 }
 
+
+function readRequestJson(req, maxBytes = 24000) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", chunk => {
+      raw += chunk;
+      if (raw.length > maxBytes) {
+        reject(Object.assign(new Error("درخواست بیش از حد بزرگ است."), { status: 413 }));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(raw || "{}")); }
+      catch { reject(Object.assign(new Error("درخواست نامعتبر است."), { status: 400 })); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function safeDesign(raw, width, height) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.elements)) throw new Error("ساختار طرح تولیدشده معتبر نیست.");
+  const limit = Math.max(width, height) * 3;
+  const number = (v, fallback = 0) => {
+    const n = Number(v);
+    return Number.isFinite(n) && Math.abs(n) <= limit ? n : fallback;
+  };
+  const color = (v, fallback) => typeof v === "string" && /^(#[0-9a-f]{3,8}|none|transparent)$/i.test(v) ? v : fallback;
+  const elements = [];
+  for (const item of raw.elements.slice(0, 100)) {
+    if (!item || typeof item !== "object") continue;
+    const type = String(item.type || "").toLowerCase();
+    const base = { type, stroke: color(item.stroke, "#69543d"), fill: color(item.fill, "none"),
+      strokeWidth: Math.max(0.1, Math.min(20, number(item.strokeWidth, 2))),
+      opacity: Math.max(0.1, Math.min(1, number(item.opacity, 1))) };
+    if (type === "path") {
+      const d = String(item.d || "").trim();
+      if (!d || d.length > 5000 || !/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\-\s]+$/.test(d)) continue;
+      const values = d.match(/[-+]?(?:\d*\.?\d+)(?:e[-+]?\d+)?/gi) || [];
+      if (values.some(v => !Number.isFinite(Number(v)) || Math.abs(Number(v)) > limit)) continue;
+      elements.push({ ...base, d });
+    } else if (["circle", "ellipse", "rect", "line"].includes(type)) {
+      const keys = type === "circle" ? ["cx", "cy", "r"] :
+        type === "ellipse" ? ["cx", "cy", "rx", "ry"] :
+        type === "rect" ? ["x", "y", "width", "height", "rx"] : ["x1", "y1", "x2", "y2"];
+      const out = { ...base };
+      let valid = true;
+      for (const key of keys) {
+        const val = item[key];
+        if (val === undefined && key === "rx" && type === "rect") { out[key] = 0; continue; }
+        if (!Number.isFinite(Number(val)) || Math.abs(Number(val)) > limit) { valid = false; break; }
+        out[key] = Number(val);
+      }
+      if (!valid || ["r", "rx", "ry", "width", "height"].some(k => out[k] !== undefined && out[k] < 0)) continue;
+      elements.push(out);
+    } else if (type === "polygon") {
+      const points = String(item.points || "").trim();
+      if (!points || points.length > 5000 || !/^[0-9eE+.,\-\s]+$/.test(points)) continue;
+      const nums = points.split(/[,\s]+/).filter(Boolean).map(Number);
+      if (nums.length < 6 || nums.length % 2 || nums.some(n => !Number.isFinite(n) || Math.abs(n) > limit)) continue;
+      elements.push({ ...base, points });
+    }
+  }
+  if (!elements.length) throw new Error("هوش مصنوعی هندسه قابل‌استفاده‌ای تولید نکرد. درخواست را دقیق‌تر بنویسید و دوباره تلاش کنید.");
+  return { title: String(raw.title || "طرح تولیدشده با هوش مصنوعی").slice(0, 100),
+    concept: String(raw.concept || "طرح برداری پیشنهادی StoneCNC AI").slice(0, 700),
+    elements, width, height, elementCount: elements.length };
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || "";
   const allowed = ALLOWED_ORIGINS.includes("*") || ALLOWED_ORIGINS.includes(origin);
