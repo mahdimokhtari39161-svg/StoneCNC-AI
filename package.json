@@ -1,8 +1,12 @@
 {
   "name": "stonecnc-ai",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
-  "description": "Stone design workspace with secure Groq AI and engineering CAM setup foundation",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
+  "description": "Stone design workspace with secure Groq AI and safer engineering CAM setup validation",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

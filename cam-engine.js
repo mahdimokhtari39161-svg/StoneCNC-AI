@@ -16,6 +16,7 @@
   };
 
   const MACHINE_TYPES = {
+    unknown: 'نوع ماشین تعیین نشده',
     mill3: 'فرز سنگ سه‌محور',
     rotary4: 'فرز سنگ چهارمحور',
     gantry5: 'فرز سنگ پنج‌محور',
@@ -24,6 +25,19 @@
     wire: 'قله‌بر / سیم برش',
     other: 'سایر ماشین‌ها'
   };
+
+  const TOOL_TYPES = {
+    unknown: 'نوع ابزار نامشخص',
+    'flat-endmill': 'فرز تخت',
+    'ball-nose': 'فرز سرگرد',
+    'v-bit': 'تیغ V شکل',
+    diamond: 'ابزار الماسه',
+    saw: 'دیسک / تیغه برش',
+    other: 'سایر ابزارها'
+  };
+
+  const STORAGE_KEY = 'stonecnc_cam_setup_v2';
+  const LEGACY_STORAGE_KEY = 'stonecnc_cam_setup_v1';
 
   const CHECKS = [
     ['camMachineVerified', 'مشخصات ماشین با پلاک و دفترچه سازنده تطبیق داده شده است.'],
@@ -48,7 +62,7 @@
 
   function collectConfig() {
     return {
-      schema: 'stonecnc.cam-setup.v1',
+      schema: 'stonecnc.cam-setup.v2',
       application: 'StoneCNC AI',
       createdAt: new Date().toISOString(),
       machine: {
@@ -97,10 +111,38 @@
       issues.push('ابعاد قطعه یا ضخامت سنگ معتبر نیست.');
     }
 
+    const machineType = config.machine.type;
+    if (!MACHINE_TYPES[machineType] || machineType === 'unknown' || machineType === 'other') {
+      issues.push('نوع ماشین باید دقیقاً از روی مشخصات واقعی انتخاب شود.');
+    }
+
+    const axes = config.machine.axes;
+    if (![3, 4, 5, 6].includes(axes)) {
+      issues.push('تعداد محورهای واقعی دستگاه مشخص نشده است.');
+    } else if (
+      (machineType === 'mill3' && axes !== 3) ||
+      (machineType === 'rotary4' && axes < 4) ||
+      (machineType === 'gantry5' && axes < 5)
+    ) {
+      issues.push('تعداد محورهای انتخاب‌شده با نوع ماشین هم‌خوانی ندارد.');
+    }
+
+    if (!/^G5[4-9]$/.test(config.machine.workCoordinateSystem)) {
+      issues.push('مبدأ مختصات کاری باید از روی کنترلر و روش تنظیم قطعه تعیین شود.');
+    }
+
+    if (!TOOL_TYPES[config.tool.type] || config.tool.type === 'unknown' || config.tool.type === 'other') {
+      issues.push('نوع دقیق ابزار برش هنوز مشخص نشده است.');
+    }
+
+    if (!config.machine.model) issues.push('سازنده و مدل دقیق ماشین باید ثبت شود.');
     if (!(config.tool.diameter_mm > 0)) issues.push('قطر ابزار باید بیشتر از صفر باشد.');
     if (!Number.isFinite(config.tool.cuttingFeed_mm_min) || config.tool.cuttingFeed_mm_min <= 0) warnings.push('پیشروی برش واقعی از دفترچه ابزار/ماشین وارد نشده است.');
     if (!Number.isFinite(config.tool.plungeFeed_mm_min) || config.tool.plungeFeed_mm_min <= 0) warnings.push('پیشروی ورود ابزار مشخص نشده است.');
-    if (!Number.isFinite(config.tool.spindleRpm) || config.tool.spindleRpm <= 0) warnings.push('دور اسپیندل واقعی ثبت نشده است.');
+    if (['mill3', 'rotary4', 'gantry5', 'bridge'].includes(machineType) &&
+        (!Number.isFinite(config.tool.spindleRpm) || config.tool.spindleRpm <= 0)) {
+      warnings.push('دور اسپیندل واقعی از روی مشخصات ماشین و ابزار ثبت نشده است.');
+    }
 
     const depth = getNum('depth');
     if (!Number.isFinite(depth) || depth < 0) issues.push('عمق عملیات نامعتبر است.');
@@ -112,7 +154,6 @@
       warnings.push('پروفایل این کنترلر فقط انتخاب اولیه است و پست‌پروسسور آن تأیید نشده است.');
     }
 
-    if (!config.machine.model) warnings.push('مدل و سازنده ماشین ثبت نشده است.');
     if (!CHECKS.every(([id]) => $(id).checked)) warnings.push('همه کنترل‌های ایمنی و بازبینی هنوز تأیید نشده‌اند.');
     if (!profile().tested) warnings.push('هیچ پست‌پروسسور تأییدشده‌ای برای این پیکربندی فعال نیست.');
 
@@ -166,7 +207,7 @@
   function saveDraft() {
     const config = collectConfig();
     try {
-      localStorage.setItem('stonecnc_cam_setup_v1', JSON.stringify(config));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
     } catch (_) {
       $('camStatus').textContent = 'ذخیره محلی در این مرورگر در دسترس نیست.';
     }
@@ -174,8 +215,27 @@
 
   function loadDraft() {
     try {
-      const saved = JSON.parse(localStorage.getItem('stonecnc_cam_setup_v1') || 'null');
-      if (!saved || saved.schema !== 'stonecnc.cam-setup.v1') return;
+      let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved) {
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || 'null');
+        if (legacy && legacy.schema === 'stonecnc.cam-setup.v1') {
+          // Older versions preselected machine/axis/tool/WCS values. Do not trust those defaults.
+          // Keep only free-text and numeric values; require the operator to re-identify the machine.
+          saved = {
+            schema: 'stonecnc.cam-setup.v2',
+            machine: { model: legacy.machine?.model || '' },
+            tool: {
+              cuttingFeed_mm_min: legacy.tool?.cuttingFeed_mm_min,
+              plungeFeed_mm_min: legacy.tool?.plungeFeed_mm_min,
+              spindleRpm: legacy.tool?.spindleRpm
+            },
+            verification: {}
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+          $('camStatus').textContent = 'پیش‌نویس قبلی بازیابی شد؛ نوع ماشین، محور، ابزار، مبدأ و کنترل‌های ایمنی باید دوباره تأیید شوند.';
+        }
+      }
+      if (!saved || saved.schema !== 'stonecnc.cam-setup.v2') return;
       const mapping = {
         camMachineType: saved.machine?.type,
         camMachineModel: saved.machine?.model,
@@ -186,8 +246,9 @@
         camPlunge: Number.isFinite(saved.tool?.plungeFeed_mm_min) ? saved.tool.plungeFeed_mm_min : '',
         camRpm: Number.isFinite(saved.tool?.spindleRpm) ? saved.tool.spindleRpm : ''
       };
-      for (const [id, value] of Object.entries(mapping)) if (value !== undefined && value !== null && $(id)) $(id).value = value;
-      // The controller intentionally remains unknown until the user identifies it.
+      for (const [id, value] of Object.entries(mapping)) {
+        if (value !== undefined && value !== null && $(id)) $(id).value = String(value);
+      }
       for (const [id] of CHECKS) $(id).checked = Boolean(saved.verification?.[id]);
     } catch (_) { /* Ignore an unreadable local draft. */ }
   }

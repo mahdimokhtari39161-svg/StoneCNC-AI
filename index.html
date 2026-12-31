@@ -88,6 +88,7 @@
   <div class="cam-grid">
     <label class="muted">نوع ماشین
       <select class="field" id="camMachineType">
+        <option value="unknown" selected>ابتدا نوع ماشین را انتخاب کنید</option>
         <option value="mill3">فرز سنگ سه‌محور</option>
         <option value="rotary4">فرز سنگ چهارمحور</option>
         <option value="gantry5">فرز سنگ پنج‌محور</option>
@@ -113,6 +114,7 @@
     </label>
     <label class="muted">تعداد محور
       <select class="field" id="camAxes">
+        <option value="unknown" selected>تعداد محور را انتخاب کنید</option>
         <option value="3">۳ محور</option>
         <option value="4">۴ محور</option>
         <option value="5">۵ محور</option>
@@ -121,13 +123,14 @@
     </label>
     <label class="muted">سیستم مختصات کاری
       <select class="field" id="camWcs">
+        <option value="unknown" selected>مبدأ مختصات را انتخاب کنید</option>
         <option value="G54">G54</option><option value="G55">G55</option><option value="G56">G56</option>
         <option value="G57">G57</option><option value="G58">G58</option><option value="G59">G59</option>
-        <option value="unknown">هنوز تعیین نشده</option>
       </select>
     </label>
     <label class="muted">نوع ابزار
       <select class="field" id="camToolType">
+        <option value="unknown" selected>نوع ابزار را انتخاب کنید</option>
         <option value="flat-endmill">فرز تخت</option>
         <option value="ball-nose">فرز سرگرد</option>
         <option value="v-bit">تیغ V شکل</option>
@@ -165,7 +168,7 @@
   <div class="notice">خروجی این بخش فقط پرونده تنظیمات و گزارش بررسی است؛ نه مسیر ابزار و نه G-code. انتخاب نام کنترلر به‌تنهایی به معنی سازگاری دستگاه نیست. پست‌پروسسور باید با فایل نمونه سازنده، کنترلر واقعی و شبیه‌سازی اعتبارسنجی شود.</div>
   <p class="muted" id="camStatus" aria-live="polite">وضعیت: کنترلر هنوز شناسایی نشده است؛ تولید مسیر ابزار غیرفعال است.</p>
 </div>
-<div class="footer">StoneCNC AI · نسخه 0.3.0 — Engineering CAM Foundation</div></aside></main>
+<div class="footer">StoneCNC AI · نسخه 0.3.1 — Engineering CAM Foundation</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -183,7 +186,7 @@ function setSize(){const w=Math.max(10,+document.getElementById('width').value||
 document.getElementById('width').onchange=setSize;document.getElementById('height').onchange=setSize;
 function updateMini(){const box=document.getElementById('miniPreview');box.innerHTML='';const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='100%';clone.style.height='120px';box.append(clone)}
 function download(name,content,type){const blob=new Blob([content],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
-function project(){return {app:'StoneCNC AI',version:'0.3.0',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,svg:svg.outerHTML}}
+function project(){return {app:'StoneCNC AI',version:'0.3.1',name:document.getElementById('projectName').value,material:document.getElementById('material').value,operation:document.getElementById('operation').value,width_mm:+document.getElementById('width').value,height_mm:+document.getElementById('height').value,thickness_mm:+document.getElementById('thickness').value,depth_mm:+document.getElementById('depth').value,tool_diameter_mm:+document.getElementById('tool').value,cam_setup:window.StoneCncCam?window.StoneCncCam.collectConfig():null,svg:svg.outerHTML}}
 document.getElementById('save').onclick=()=>{download('stonecnc-project.json',JSON.stringify(project(),null,2),'application/json');statusEl.textContent='وضعیت: پروژه ذخیره شد'};
 document.getElementById('exportSvg').onclick=()=>{download('stone-design.svg',svg.outerHTML,'image/svg+xml');statusEl.textContent='وضعیت: خروجی SVG آماده شد'};
 document.getElementById('exportDxf').onclick=()=>{
@@ -472,7 +475,7 @@ const designObserver=new MutationObserver(()=>{if(threeReady&&!threeView.hidden)
 window.addEventListener('resize',resize3D);
 function exportBinarySTL(){
  if(!threeReady||!lastReliefPixels){alert('ابتدا نمای سه‌بعدی را باز کنید تا مدل ساخته شود.');return}
- const w=4,h=4*(+document.getElementById('height').value||400)/(+document.getElementById('width').value||600),thick=Math.max(.055,Math.min(.38,(+document.getElementById('thickness').value||30)/100));
+ const w=4,h=4*(+document.getElementById('height').value||400)/(+document.getElementById('width').value||600),thick=Math.max(.055,Math.min(.38,(+document.getElementById('thickness').value||30)/150));
  const cols=161,rows=Math.max(81,Math.round(160*h/w)+1),base=-thick/2,topBase=thick/2;
  const raised=document.getElementById('operation').value==='نقش برجسته',relief=Math.max(.2,Math.min(25,+document.getElementById('depth').value||5))/(+document.getElementById('width').value||600)*4;
  const zAt=(x,y)=>{const px=Math.min(1023,Math.round(x/(cols-1)*1023)),py=Math.min(1023,Math.round(y/(rows-1)*1023)),i=(py*1024+px)*4,p=lastReliefPixels,lum=p[i]*.299+p[i+1]*.587+p[i+2]*.114,ink=Math.max(0,Math.min(1,(225-lum)/150)),v=raised?ink:1-ink;return topBase+.003+v*relief};

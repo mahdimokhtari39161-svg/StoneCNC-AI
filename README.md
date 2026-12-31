@@ -1,39 +1,51 @@
 # StoneCNC AI
 
-Intelligent Stone Design & CNC Workflow — prototype.
+**Intelligent Stone Design & CNC Workflow**  
+Version 0.3.1 · Persian RTL web application
 
-## Phase 0.1
-- Persian RTL responsive design workspace
-- Starter 2D ornamental templates: frame, arch, flower, rosette, border, column
-- Reference image import
-- Project JSON export
-- SVG geometry export
-- Basic DXF stock-outline export
+## Current capabilities
 
-## Important limitations
-This is a design-interface prototype, not a production CAM system. It does not generate machine-ready toolpaths or G-code, does not connect directly to a CNC controller, and does not convert photographs into 3D reliefs yet. The current DXF export contains only the rectangular stock outline; SVG contains the displayed 2D design. Never run machine code without a verified postprocessor, simulation, workholding/tool checks, and controller-specific review.
+- Persian, right-to-left responsive design workspace.
+- 2D ornamental starter geometry and editable SVG drawing.
+- SVG export and preliminary DXF geometry export for supported SVG elements.
+- Groq-powered vector design generation, refinement, variations and technical assistance through a Render-hosted Node.js API.
+- API key kept on the server in Render environment variables; it is not stored in the browser UI.
+- Three.js conceptual 3D stone and relief preview.
+- Binary STL relief mesh export for further inspection in Rhino or another 3D/CAD tool.
+- Engineering CAM setup record with machine, controller, axis, work-coordinate, tool and feed fields.
+- Local CAM draft persistence, readiness report, JSON setup export and text report export.
+- Machine identity, axis compatibility, work coordinate system and tool type start in an explicit unknown state and must be selected by the operator.
 
-## Roadmap
-1. Robust 2D geometry editor and complete DXF export
-2. 3D relief modeling and mesh export
-3. Rhino integration (RhinoCommon / Grasshopper)
-4. CAM toolpath generation and simulation
-5. Controller-specific postprocessors and safe machine integration
-6. AI-assisted image/text-to-relief workflow
+## Deployment architecture
 
-## Run
-Open `index.html` in a modern desktop browser. No build step is required.
+- Front end: GitHub Pages.
+- AI/API back end: Render web service named stonecnc-ai-api.
+- AI provider: Groq API, called from the server only.
 
+Required server environment variable names:
 
-## Phase 0.3 — Engineering and CAM setup foundation
-- Controller-neutral machine setup form (controller remains unknown until the operator identifies it)
-- Machine type, axis count, machine model, work coordinate system and tool setup fields
-- Basic readiness checks for stock dimensions, operation depth and tool diameter
-- Local draft persistence in the browser
-- Export of a versioned CAM setup JSON file and a plain-text engineering report
-- Explicit block on machine-ready G-code until a machine-specific postprocessor is implemented and validated
+- GROQ_API_KEY
+- GROQ_MODEL (optional; the server has a default model)
+- ALLOWED_ORIGINS (optional; controls browser origins allowed to call the API)
 
-### Controller and postprocessor policy
-Mach3, NcStudio, Syntec, Siemens and Fanuc are listed as selectable controller families only. These are **not verified postprocessors**. A controller selection does not establish compatibility. Before enabling a postprocessor, collect the exact machine make/model, controller model and firmware, axis configuration, sample programs from the manufacturer, tool data, workholding and work-origin conventions; then validate against the real machine in a CAM simulation and controlled commissioning process.
+Never place API keys in index.html, browser storage, or a public repository.
 
-The exported JSON is a setup record only. It does not contain toolpaths or G-code and must not be sent to a CNC controller.
+## Run locally
+
+1. Open index.html in a modern browser for the front-end workspace.
+2. For AI features, install Node.js 20 or newer, run npm install, then npm start.
+3. Set the required server-side Groq key in the local environment before starting the API.
+
+## Manufacturing and safety limitations
+
+This release is a design and engineering-setup foundation, **not a production CAM system**.
+
+- It does not generate machine-ready toolpaths or G-code.
+- It does not connect directly to or control a CNC machine.
+- Listed controller families are identification choices, not verified post-processors.
+- CAM JSON and text exports are setup records only. They must never be sent to a controller as machine code.
+- STL output is a geometric relief mesh for further CAD/CAM inspection; it is not a validated machining strategy.
+- DXF export supports selected 2D SVG geometry and may approximate curves. Unsupported or transformed elements need inspection in a CAD application.
+- Before machining, verify exact machine make/model, controller model and firmware, axis configuration, tool and stone compatibility, workholding, work origin, machine limits, CAM simulation and controller-specific post-processor output.
+
+The CAM readiness panel is deliberately conservative: a selected controller family does not enable G-code generation. A machine-specific post-processor must be independently implemented, tested with manufacturer sample programs and validated through a controlled simulation and commissioning process.
