@@ -90,6 +90,130 @@ function safeDesign(raw, width, height) {
     elements, width, height, elementCount: elements.length };
 }
 
+
+function buildParametricOrnamentDesign(prompt, width, height) {
+  const text = String(prompt || "");
+  const w = width, h = height, unit = Math.min(w, h) / 400;
+  const cx = w / 2, cy = h / 2;
+  const paths = [];
+  const add = (d, strokeWidth = 2, stroke = "#70543b", fill = "none") => {
+    if (d && d.length < 5000) paths.push({ type: "path", d, stroke, fill, strokeWidth, opacity: 1 });
+  };
+  const f = n => Number(n.toFixed(2));
+  const point = (x, y) => f(x) + " " + f(y);
+  const polar = (r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  const circle = (x, y, r) => {
+    const k = r * 0.55228475;
+    return "M " + point(x+r,y) + " C " + point(x+r,y+k) + " " + point(x+k,y+r) + " " + point(x,y+r) +
+      " C " + point(x-k,y+r) + " " + point(x-r,y+k) + " " + point(x-r,y) +
+      " C " + point(x-r,y-k) + " " + point(x-k,y-r) + " " + point(x,y-r) +
+      " C " + point(x+k,y-r) + " " + point(x+r,y-k) + " " + point(x+r,y) + " Z";
+  };
+  const roundRect = (x, y, rw, rh, r) =>
+    "M " + point(x+r,y) + " L " + point(x+rw-r,y) + " Q " + point(x+rw,y) + " " + point(x+rw,y+r) +
+    " L " + point(x+rw,y+rh-r) + " Q " + point(x+rw,y+rh) + " " + point(x+rw-r,y+rh) +
+    " L " + point(x+r,y+rh) + " Q " + point(x,y+rh) + " " + point(x,y+rh-r) +
+    " L " + point(x,y+r) + " Q " + point(x,y) + " " + point(x+r,y) + " Z";
+  const petal = (r0, rt, half, angle) => {
+    const p0 = polar(r0, angle-half), p1 = polar(rt, angle);
+    const p2 = polar(r0, angle+half), inner = polar(r0*.72, angle);
+    const c1 = polar(r0+(rt-r0)*.45, angle-half*.92);
+    const c2 = polar(rt*.9, angle-half*.2);
+    const c3 = polar(rt*.9, angle+half*.2);
+    const c4 = polar(r0+(rt-r0)*.45, angle+half*.92);
+    return "M " + point(...p0) + " C " + point(...c1) + " " + point(...c2) + " " + point(...p1) +
+      " C " + point(...c3) + " " + point(...c4) + " " + point(...p2) + " Q " + point(...inner) + " " + point(...p0) + " Z";
+  };
+  const star = (n, outer, inner, phase=0) => {
+    const p = [];
+    for (let i=0;i<n*2;i++) {
+      const q = polar(i%2 ? inner : outer, phase+i*Math.PI/n);
+      p.push(point(...q));
+    }
+    return "M " + p.join(" L ") + " Z";
+  };
+  const leaf = (mx,my,length,thickness,angle) => {
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const tr=(u,v)=>[mx+u*c-v*s,my+u*s+v*c];
+    const a=tr(-length/2,0), tip=tr(length/2,0), e=tr(-length*.20,thickness*.25);
+    const c1=tr(-length*.08,-thickness*1.1),c2=tr(length*.22,-thickness*.95);
+    const c3=tr(length*.22,thickness*.95),c4=tr(-length*.08,thickness*1.1);
+    const vein1=tr(-length*.18,0),vein2=tr(length*.30,0);
+    add("M " + point(...a) + " C " + point(...c1) + " " + point(...c2) + " " + point(...tip) +
+      " C " + point(...c3) + " " + point(...c4) + " " + point(...e) + " Q " + point(...a) + " " + point(...a) + " Z",1.35);
+    add("M " + point(...vein1) + " Q " + point(...tr(0,-thickness*.08)) + " " + point(...vein2),.9,"#9a744f");
+  };
+
+  const symmetry = /8\s*پر|هشت.?پر|eight.?point/i.test(text) ? 8 :
+    /16\s*پر|شانزده.?پر|sixteen.?point/i.test(text) ? 16 : 12;
+  const r = Math.min(w*.29,h*.31);
+  const marginX=w*.065, marginY=h*.075;
+  add(roundRect(marginX,marginY,w-2*marginX,h-2*marginY,12*unit),2.6);
+  add(roundRect(marginX+8*unit,marginY+8*unit,w-2*(marginX+8*unit),h-2*(marginY+8*unit),9*unit),1.35,"#9a744f");
+  add(roundRect(marginX+16*unit,marginY+16*unit,w-2*(marginX+16*unit),h-2*(marginY+16*unit),6*unit),1.8);
+  add(roundRect(marginX+23*unit,marginY+23*unit,w-2*(marginX+23*unit),h-2*(marginY+23*unit),5*unit),.85,"#9a744f");
+
+  [r*.13,r*.34,r*.52,r*.73,r*.98,r*1.10].forEach((rr,i)=>add(circle(cx,cy,rr),i===4?1.7:1.05,i%2?"#9a744f":"#70543b"));
+  add(star(symmetry,r*1.04,r*.88,-Math.PI/2),1.65);
+  add(star(symmetry,r*.86,r*.70,-Math.PI/2+Math.PI/symmetry),1.15,"#9a744f");
+  for(let i=0;i<symmetry;i++){
+    const a=-Math.PI/2+i*2*Math.PI/symmetry;
+    add(petal(r*.40,r*.96,Math.PI/symmetry*.48,a),1.75);
+    add(petal(r*.20,r*.59,Math.PI/symmetry*.43,a+Math.PI/symmetry),1.25,"#9a744f");
+    add(petal(r*.08,r*.34,Math.PI/symmetry*.40,a),1.05);
+    const q1=polar(r*.76,a),q2=polar(r*1.08,a);
+    add("M " + point(...q1) + " Q " + point(...polar(r*.94,a+0.06)) + " " + point(...q2),.8,"#9a744f");
+  }
+  add(circle(cx,cy,r*.25),1.5);
+  add(star(8,r*.22,r*.13,Math.PI/8),1.35);
+  add(circle(cx,cy,r*.075),1.2);
+
+  const corners=[
+    [marginX+36*unit,marginY+35*unit,Math.PI/4],
+    [w-marginX-36*unit,marginY+35*unit,3*Math.PI/4],
+    [w-marginX-36*unit,h-marginY-35*unit,-3*Math.PI/4],
+    [marginX+36*unit,h-marginY-35*unit,-Math.PI/4]
+  ];
+  for(const [x,y,a] of corners){
+    leaf(x,y,38*unit,9*unit,a);
+    leaf(x+Math.cos(a)*15*unit,y+Math.sin(a)*15*unit,25*unit,6*unit,a+.8);
+    leaf(x+Math.cos(a)*15*unit,y+Math.sin(a)*15*unit,25*unit,6*unit,a-.8);
+    const p0=[x,y],p2=[x+Math.cos(a)*52*unit,y+Math.sin(a)*52*unit];
+    add("M " + point(...p0) + " C " +
+      point(x+Math.cos(a-1)*22*unit,y+Math.sin(a-1)*22*unit) + " " +
+      point(x+Math.cos(a+1)*34*unit,y+Math.sin(a+1)*34*unit) + " " + point(...p2),1.45);
+  }
+
+  for(const side of [-1,1]){
+    const x=cx+side*(w*.36), y=cy;
+    add(circle(x,y,18*unit),1.2,"#9a744f");
+    add(star(8,16*unit,10*unit,Math.PI/8),1);
+    for(let j=0;j<3;j++){
+      const sy=cy+(j-1)*42*unit;
+      const sx=cx+side*(w*.32);
+      add("M " + point(sx,sy) + " C " +
+        point(sx-side*24*unit,sy-20*unit) + " " +
+        point(sx-side*24*unit,sy+20*unit) + " " + point(sx,sy+28*unit) +
+        " C " + point(sx+side*18*unit,sy+44*unit) + " " +
+        point(sx+side*34*unit,sy+10*unit) + " " + point(sx+side*15*unit,sy),1.25);
+      leaf(sx+side*18*unit,sy+12*unit,24*unit,6*unit,side>0?0:Math.PI);
+    }
+  }
+
+  const title = /اسلیمی|arabesque/i.test(text) ? "قاب سنگی اسلیمی و شمسه — طرح پارامتریک" :
+    /قوس|محراب|arch/i.test(text) ? "قاب محرابی سنگی — طرح پارامتریک" :
+    "شمسه و قاب معماری ایرانی — طرح پارامتریک";
+  return {
+    title,
+    concept: "طرح برداری پارامتریک با تقارن هندسی، شمسه چندلایه، حاشیه معماری و خوشه‌های اسلیمی؛ تولیدشده به‌عنوان جایگزین محلی هنگام نامعتبر بودن پاسخ هوش مصنوعی.",
+    elements: paths,
+    width,
+    height,
+    elementCount: paths.length
+  };
+}
+
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || "";
   const allowed = ALLOWED_ORIGINS.includes("*") || ALLOWED_ORIGINS.includes(origin);
@@ -153,7 +277,6 @@ const server = http.createServer(async (req, res) => {
         body: JSON.stringify({
           model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
           messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(userPayload) }],
-          response_format: { type: "json_object" },
           temperature: 0.82,
           max_completion_tokens: 7500
         }),
@@ -163,6 +286,10 @@ const server = http.createServer(async (req, res) => {
       if (!upstream.ok) {
         const message = data?.error?.message || "خطا در ارتباط با سرویس Groq.";
         console.error("[StoneCNC] Groq design request failed", { status: upstream.status, code: data?.error?.code || null, message: String(message).slice(0, 400), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b" });
+        if (data?.error?.code === "json_validate_failed") {
+          const fallback = buildParametricOrnamentDesign(prompt, width, height);
+          return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "Groq پاسخ JSON قابل‌اعتبارسنجی نداد؛ موتور هندسی داخلی یک طرح پارامتریک ساخت." });
+        }
         return send(res, upstream.status >= 500 ? 502 : upstream.status, { error: message, stage: "groq_api" });
       }
       const content = data?.choices?.[0]?.message?.content || "";
@@ -178,7 +305,8 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (parseError) {
         console.error("[StoneCNC] Groq returned non-JSON design content", { model: data.model || null, finishReason: data?.choices?.[0]?.finish_reason || null });
-        return send(res, 502, { error: "پاسخ هوش مصنوعی JSON معتبر نبود. دوباره با شرح کوتاه‌تر امتحان کنید.", stage: "json_parse" });
+        const fallback = buildParametricOrnamentDesign(prompt, width, height);
+        return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "پاسخ متنی مدل JSON معتبر نبود؛ موتور هندسی داخلی طرح جایگزین ساخت." });
       }
       try {
         const design = safeDesign(parsed, width, height);
@@ -186,7 +314,8 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, design, model: data.model });
       } catch (validationError) {
         console.error("[StoneCNC] Generated design failed geometry validation", { model: data.model || null, message: String(validationError.message).slice(0, 300) });
-        return send(res, 502, { error: validationError.message || "هندسه قابل استفاده‌ای تولید نشد.", stage: "geometry_validation" });
+        const fallback = buildParametricOrnamentDesign(prompt, width, height);
+        return send(res, 200, { ok: true, design: fallback, model: "parametric-local", fallback: true, warning: "هندسه پاسخ Groq قابل استفاده نبود؛ موتور هندسی داخلی طرح پارامتریک ساخت." });
       }
     } catch (err) {
       return send(res, 502, { error: err.message || "ارتباط با سرویس هوش مصنوعی برقرار نشد." });
