@@ -66,7 +66,7 @@
 .toolpath-actions button{flex:1;font-size:11px;min-width:130px}
 .toolpath-small{font-size:10px;color:#9aabba;line-height:1.8;margin:7px 0 0}
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه آزمایشی · طراحی مولد هوش مصنوعی + سه‌بعدی</div></header>
+<header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه ۰.۶.۰ · سبک‌های طراحی حرفه‌ای + سه‌بعدی</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
 <div class="group"><span class="label">ورود طرح یا تصویر</span><button style="width:100%" id="pick">انتخاب تصویر از دستگاه</button><input class="file" type="file" id="imageFile" accept="image/*,.svg"><p class="muted">تصویر به‌عنوان مرجع نمایش داده می‌شود؛ تبدیل خودکار عکس به مدل برجسته در فاز هوش مصنوعی اضافه خواهد شد.</p></div>
 <div class="group"><span class="label">ابعاد قطعه (میلی‌متر)</span><div class="grid2"><label class="muted">عرض<input class="field" id="width" type="number" value="600" min="10"></label><label class="muted">ارتفاع<input class="field" id="height" type="number" value="400" min="10"></label></div><label class="muted" style="display:block;margin-top:8px">ضخامت سنگ (mm)<input class="field" id="thickness" type="number" value="30" min="5" max="300"></label></div>
@@ -391,7 +391,20 @@ function renderAIDesignPreview(result){
  aiDesignPreview.append(bg);
  result.elements.forEach(item=>{const n=createAIVectorElement(item);if(n)aiDesignPreview.append(n)});
  aiDesignTitle.textContent=result.title||'طرح تولیدشده با هوش مصنوعی';
- aiDesignConcept.textContent=result.concept||'طرح برداری مفهومی';
+ const profile=result.designOptions||{
+  style:document.getElementById('aiStyle').value,
+  composition:document.getElementById('aiComposition').value,
+  symmetry:document.getElementById('aiSymmetry').value,
+  detail:document.getElementById('aiDetail').value
+ };
+ const profileLabels={
+  style:{persian:'ایرانی و اسلامی',classical:'کلاسیک اروپایی',botanical:'گیاهی و اسلیمی',modern:'مدرن هندسی',minimal:'مینیمال لوکس'},
+  composition:{panel:'پنل مستطیلی',medallion:'مدالیون مرکزی',arch:'قوس و محراب',capital:'سرستون',border:'حاشیه تزئینی',free:'ترکیب آزاد'},
+  symmetry:{auto:'تقارن هوشمند',radial8:'۸ پر',radial12:'۱۲ پر',radial16:'۱۶ پر',bilateral:'دوطرفه',free:'نامتقارن'},
+  detail:{balanced:'جزئیات متوازن',high:'جزئیات زیاد',intricate:'جزئیات بسیار زیاد'}
+ };
+ const profileText='سبک: '+(profileLabels.style[profile.style]||profile.style)+' · ترکیب: '+(profileLabels.composition[profile.composition]||profile.composition)+' · تقارن: '+(profileLabels.symmetry[profile.symmetry]||profile.symmetry)+' · '+(profileLabels.detail[profile.detail]||profile.detail);
+ aiDesignConcept.textContent=(result.concept||'طرح برداری مفهومی')+' | '+profileText;
  aiElementCount.textContent=(result.elementCount||result.elements.length)+' عنصر برداری';
  aiDesignResult.hidden=false;
 }
