@@ -239,4 +239,5 @@
   loadDraft();
   $('camController').value = 'unknown';
   controllerNote();
+  window.StoneCncCam = Object.freeze({ collectConfig });
 })();
