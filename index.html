@@ -244,7 +244,7 @@ updateMini();
 const threeHost=document.getElementById('threeHost'),threeLoading=document.getElementById('threeLoading'),threeView=document.getElementById('threeView'),canvas2d=document.getElementById('canvas');
 const view2d=document.getElementById('view2d'),view3d=document.getElementById('view3d'),viewStatus=document.getElementById('viewStatus');
 let THREE,OrbitControls,renderer,scene,camera,controls,slab,topMaterial,topTexture,bumpTexture,stoneCanvas,reliefCanvas,stoneCtx,reliefCtx,threeReady=false,frameId=null,reliefGeometry=null,reliefMesh=null;
-let resizeObserver=null,lastReliefPixels=null,lastReliefCols=0,lastReliefRows=0;
+let resizeObserver=null,lastReliefPixels=null,lastReliefCols=0,lastReliefRows=0,sideMesh=null,sideMaterial=null;
 function say3dError(message){threeLoading.style.display='grid';threeLoading.textContent=message;viewStatus.textContent='خطا در بارگذاری سه‌بعدی';}
 function makeStoneTexture(){
  stoneCanvas=document.createElement('canvas');stoneCanvas.width=1024;stoneCanvas.height=1024;stoneCtx=stoneCanvas.getContext('2d');
@@ -276,7 +276,7 @@ function makeReliefGeometry(w,h,depth){
    const u=x/(cols-1),v=y/(rows-1),px=Math.min(1023,Math.round(u*1023)),py=Math.min(1023,Math.round(v*1023)),i=(py*1024+px)*4;
    const lum=(lastReliefPixels[i]*.299+lastReliefPixels[i+1]*.587+lastReliefPixels[i+2]*.114);
    const ink=Math.max(0,Math.min(1,(225-lum)/150));
-   const amount=isRaised?ink:1-ink;
+   const amount=isRaised?ink:-ink;
    const z=baseZ+amount*reliefScale;
    verts.push((u-.5)*(w-.055),(0.5-v)*(h-.055),z);uvs.push(u,1-v);
   }
@@ -288,7 +288,7 @@ function update3DTexture(){
  if(!threeReady)return;
  paintStone();
  const source=document.getElementById('drawing').cloneNode(true);
- source.setAttribute('xmlns','http://www.w3.org/2000/svg');source.setAttribute('width','1024');source.setAttribute('height','1024');
+ source.setAttribute('xmlns','http://www.w3.org/2000/svg');source.setAttribute('width','1024');source.setAttribute('height','1024');source.setAttribute('preserveAspectRatio','none');
  const data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(source));
  const img=new Image();
  img.onload=()=>{
@@ -313,17 +313,23 @@ function rebuildReliefSurface(){
  const w=4,h=4*heightMm/widthMm,depth=Math.max(.055,Math.min(.38,thickMm/100));
  const next=makeReliefGeometry(w,h,depth);if(!next)return;
  if(reliefMesh){slab.remove(reliefMesh);reliefMesh.geometry.dispose()}
+ if(sideMesh){slab.remove(sideMesh);sideMesh.geometry.dispose()}
  reliefGeometry=next;reliefMesh=new THREE.Mesh(next,topMaterial);reliefMesh.castShadow=true;reliefMesh.receiveShadow=true;slab.add(reliefMesh);
+ const pos=next.getAttribute('position'),cols=161,rows=Math.max(81,Math.round(160*h/w)+1),bottomZ=-depth/2,sideVerts=[];
+ const addSide=(a,b)=>{const A=[pos.getX(a),pos.getY(a),pos.getZ(a)],B=[pos.getX(b),pos.getY(b),pos.getZ(b)],Ab=[A[0],A[1],bottomZ],Bb=[B[0],B[1],bottomZ];sideVerts.push(...A,...B,...Bb,...A,...Bb,...Ab)};
+ for(let x=0;x<cols-1;x++){addSide(x,x+1);addSide((rows-1)*cols+x+1,(rows-1)*cols+x)}
+ for(let y=0;y<rows-1;y++){addSide((y+1)*cols,y*cols);addSide(y*cols+cols-1,(y+1)*cols+cols-1)}
+ const sideGeo=new THREE.BufferGeometry();sideGeo.setAttribute('position',new THREE.Float32BufferAttribute(sideVerts,3));sideGeo.computeVertexNormals();
+ sideMesh=new THREE.Mesh(sideGeo,sideMaterial);sideMesh.castShadow=true;sideMesh.receiveShadow=true;slab.add(sideMesh);
+ const bottom=new THREE.Mesh(new THREE.PlaneGeometry(w-.055,h-.055),sideMaterial);bottom.position.z=bottomZ;slab.add(bottom);
 }
 function buildSlab(){
  if(!threeReady)return;
  const widthMm=Math.max(10,+document.getElementById('width').value||600),heightMm=Math.max(10,+document.getElementById('height').value||400),thickMm=Math.max(5,+document.getElementById('thickness').value||30);
  const w=4,h=4*heightMm/widthMm,depth=Math.max(.055,Math.min(.38,thickMm/100));
  if(slab){scene.remove(slab);slab.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
- const shape=createRoundedShape(w,h,.07),geo=new THREE.ExtrudeGeometry(shape,{depth:depth,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.025,bevelThickness:.018,curveSegments:16});geo.computeVertexNormals();
- const side=new THREE.MeshStandardMaterial({color:0xb8a58b,roughness:.78,metalness:.02});
- const body=new THREE.Mesh(geo,side);body.position.z=-depth/2;body.castShadow=true;body.receiveShadow=true;
- slab=new THREE.Group();slab.add(body);slab.rotation.x=0;scene.add(slab);
+ sideMaterial=new THREE.MeshStandardMaterial({color:0xb8a58b,roughness:.78,metalness:.02,side:THREE.DoubleSide});
+ slab=new THREE.Group();slab.rotation.x=0;scene.add(slab);
  controls.target.set(0,0,0);const maxDim=Math.max(w,h);camera.position.set(maxDim*1.05,-maxDim*1.25,maxDim*1.75);camera.up.set(0,0,1);camera.lookAt(0,0,0);controls.update();
  if(lastReliefPixels)rebuildReliefSurface();
  update3DTexture();
