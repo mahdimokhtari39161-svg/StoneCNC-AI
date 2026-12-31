@@ -147,3 +147,10 @@ The editor transforms vector elements/groups in 2D. It does not yet provide node
 - Editor-only selection overlays stay excluded from 3D vector parsing and exported project/SVG geometry.
 
 The editor remains object/group based. Individual Bézier anchor handles, boolean geometry operations, and automatic image-to-vector tracing are not included.
+
+
+## Phase 0.8.2 — Element picker
+- Adds an accessible dropdown listing every top-level editable vector object/group on the canvas.
+- Selecting an item from the dropdown activates the same transform tools as clicking directly on the vector.
+- New AI objects, presets, and custom shapes are registered automatically; list refreshes after insert/delete/duplicate/undo changes.
+- Selection can be activated by pointer click or keyboard focus using Enter/Space.
