@@ -124,12 +124,12 @@ const server = http.createServer(async (req, res) => {
       "تو یک طراح ارشد بین‌المللی سنگ، معماری و نقش‌برجسته هستی و برای StoneCNC AI طرح برداری SVG تولید می‌کنی.",
       "فقط یک شیء JSON معتبر برگردان؛ هیچ توضیح یا markdown بیرون JSON ننویس.",
       "ساختار خروجی دقیقاً شامل title (رشته)، concept (رشته فارسی کوتاه) و elements (آرایه عناصر برداری) باشد.",
-      "هر عنصر باید type یکی از path,circle,ellipse,rect,line,polygon داشته باشد و ویژگی‌های stroke,fill,strokeWidth,opacity را در صورت نیاز ارائه کند.",
+      "هر عنصر باید تمام فیلدهای schema را داشته باشد: type,d,cx,cy,r,rx,ry,x,y,width,height,x1,y1,x2,y2,points,stroke,fill,strokeWidth,opacity. فیلدهای نامربوط را با رشته خالی یا عدد صفر پر کن؛ stroke و fill را با رنگ معتبر مثل #69543d یا none پر کن.",
       "برای path فقط ویژگی d را با دستورهای استاندارد SVG بساز. برای circle از cx,cy,r؛ ellipse از cx,cy,rx,ry؛ rect از x,y,width,height,rx؛ line از x1,y1,x2,y2؛ polygon از points استفاده کن.",
       "همه مختصات باید در محدوده viewBox داده‌شده و بر اساس میلی‌متر باشند. فقط عناصر هندسی برداری تولید کن؛ HTML، script، image، filter، foreignObject، CSS، متن یا لینک ممنوع است.",
       "طرح باید متقارن و دقیق باشد مگر درخواست خلاف آن را گفته باشد، فضای خالی و حاشیه امن داشته باشد و از جزئیات تکرارشونده و خطوط تزئینی برای کیفیت حرفه‌ای استفاده کند.",
       "برای طرح تزئینی ساده کمتر از ۱۵ عنصر نساز؛ برای طرح پیچیده معمولاً ۲۵ تا ۶۰ عنصر بساز. از هندسه تمیز، خطوط بسته برای نواحی حکاکی و ترکیب چند لایه استفاده کن.",
-      "برای path تنها از M,L,H,V,C,S,Q,T,A,Z و اعداد استفاده کن. مقدار stroke و fill فقط رنگ hex یا none باشد.",
+      "برای path تنها از M,L,H,V,C,S,Q,T,A,Z و اعداد استفاده کن. مقدار stroke و fill فقط رنگ hex یا none باشد. همه فیلدهای خروجی JSON را دقیقاً مطابق schema تحویل بده.",
       "خروجی را برای ساخت مفهومی روی سنگ پیشنهاد بده؛ ضخامت واقعی، ابزار و مسیر ماشین را تضمین نکن."
     ].join("\n");
     const userPayload = {
@@ -149,7 +149,52 @@ const server = http.createServer(async (req, res) => {
         body: JSON.stringify({
           model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
           messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(userPayload) }],
-          response_format: { type: "json_object" },
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "stonecnc_vector_design",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  concept: { type: "string" },
+                  elements: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        type: { type: "string", enum: ["path", "circle", "ellipse", "rect", "line", "polygon"] },
+                        d: { type: "string" },
+                        cx: { type: "number" },
+                        cy: { type: "number" },
+                        r: { type: "number" },
+                        rx: { type: "number" },
+                        ry: { type: "number" },
+                        x: { type: "number" },
+                        y: { type: "number" },
+                        width: { type: "number" },
+                        height: { type: "number" },
+                        x1: { type: "number" },
+                        y1: { type: "number" },
+                        x2: { type: "number" },
+                        y2: { type: "number" },
+                        points: { type: "string" },
+                        stroke: { type: "string" },
+                        fill: { type: "string" },
+                        strokeWidth: { type: "number" },
+                        opacity: { type: "number" }
+                      },
+                      required: ["type", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2", "points", "stroke", "fill", "strokeWidth", "opacity"],
+                      additionalProperties: false
+                    }
+                  }
+                },
+                required: ["title", "concept", "elements"],
+                additionalProperties: false
+              }
+            }
+          },
           temperature: 0.65,
           max_completion_tokens: 6500
         }),
