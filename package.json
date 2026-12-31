@@ -1,8 +1,8 @@
 {
   "name": "stonecnc-ai",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Stone design workspace with secure Groq AI proxy",
+  "description": "Stone design workspace with secure Groq AI and engineering CAM setup foundation",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20" }
 }
