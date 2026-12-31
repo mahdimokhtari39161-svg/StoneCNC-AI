@@ -124,10 +124,11 @@ function buildParametricOrnamentDesign(prompt, width, height) {
     return "M " + point(...p0) + " C " + point(...c1) + " " + point(...c2) + " " + point(...p1) +
       " C " + point(...c3) + " " + point(...c4) + " " + point(...p2) + " Q " + point(...inner) + " " + point(...p0) + " Z";
   };
-  const star = (n, outer, inner, phase=0) => {
+  const star = (n, outer, inner, phase=0, ox=cx, oy=cy) => {
     const p = [];
     for (let i=0;i<n*2;i++) {
-      const q = polar(i%2 ? inner : outer, phase+i*Math.PI/n);
+      const rr = i%2 ? inner : outer, a = phase+i*Math.PI/n;
+      const q = [ox + Math.cos(a)*rr, oy + Math.sin(a)*rr];
       p.push(point(...q));
     }
     return "M " + p.join(" L ") + " Z";
@@ -187,7 +188,7 @@ function buildParametricOrnamentDesign(prompt, width, height) {
   for(const side of [-1,1]){
     const x=cx+side*(w*.36), y=cy;
     add(circle(x,y,18*unit),1.2,"#9a744f");
-    add(star(8,16*unit,10*unit,Math.PI/8),1);
+    add(star(8,16*unit,10*unit,Math.PI/8,x,y),1);
     for(let j=0;j<3;j++){
       const sy=cy+(j-1)*42*unit;
       const sx=cx+side*(w*.32);
