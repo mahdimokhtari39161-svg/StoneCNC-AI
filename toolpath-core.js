@@ -27,14 +27,14 @@
   function parseTransform(value){
     const source=String(value||"").trim();
     if(!source)return IDENTITY_MATRIX.slice();
-    const expression=/([A-Za-z]+)\\s*\\(([^)]*)\\)/g;
-    const numberPattern=/[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?/g;
+    const expression=/([A-Za-z]+)\s*\(([^)]*)\)/g;
+    const numberPattern=/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
     let matrix=IDENTITY_MATRIX.slice(),offset=0,matched=false,match;
     while((match=expression.exec(source))){
       const gap=source.slice(offset,match.index);
-      if(gap.replace(/[\\s,]+/g,""))return null;
+      if(gap.replace(/[\s,]+/g,""))return null;
       const raw=match[2],values=(raw.match(numberPattern)||[]).map(Number);
-      if(raw.replace(numberPattern,"").replace(/[\\s,]+/g,"")||values.some(v=>!finite(v)))return null;
+      if(raw.replace(numberPattern,"").replace(/[\s,]+/g,"")||values.some(v=>!finite(v)))return null;
       const name=match[1],v=values;
       let next=null;
       if(name==="matrix"&&v.length===6)next=v.slice();
@@ -54,7 +54,7 @@
       matrix=multiplyMatrix(matrix,next);
       offset=expression.lastIndex;matched=true;
     }
-    if(!matched||source.slice(offset).replace(/[\\s,]+/g,""))return null;
+    if(!matched||source.slice(offset).replace(/[\s,]+/g,""))return null;
     return matrix;
   }
   function boundsOf(points){
