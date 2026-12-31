@@ -1,8 +1,8 @@
 {
   "name": "stonecnc-ai",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
-  "description": "Stone design workspace with AI, accessible editable vectors and vector-to-solid 3D STL export",
+  "description": "Stone design workspace with AI, accessible selectable vector groups with element picker and vector-to-solid 3D STL export",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
