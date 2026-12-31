@@ -23,6 +23,29 @@
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(0,1fr) 310px}.right{grid-column:auto;display:block}}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.right{grid-column:auto}}
 
+
+.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cam-workspace{border:1px solid #796344;background:linear-gradient(155deg,#222f3b,#17212b);border-radius:13px;padding:12px}
+.cam-workspace h2{color:#f1d6a8}
+.cam-profile{display:flex;align-items:center;gap:9px;margin:10px 0;padding:9px;background:#101820;border:1px solid #384956;border-radius:9px}
+.cam-checks{display:grid;gap:8px;padding:10px;background:#101820;border:1px solid #384956;border-radius:9px;margin:10px 0}
+.cam-checks label{display:flex;align-items:flex-start;gap:8px;color:#c8d3dc;font-size:11px;line-height:1.7}
+.cam-checks input{margin-top:3px;accent-color:#d9ad69}
+.cam-actions{margin:10px 0}
+.cam-actions button{font-size:11px;flex:1}
+.cam-report{background:#101820;border:1px solid #435363;border-radius:10px;padding:10px;margin-top:10px}
+.cam-report[hidden]{display:none}
+.cam-report strong{font-size:13px}
+.cam-report strong[data-state="blocked"]{color:#f0a08d}
+.cam-report strong[data-state="review"]{color:#f0d6aa}
+.cam-report ul{margin:8px 0 0;padding-right:18px;display:grid;gap:6px}
+.cam-report li{font-size:11px;line-height:1.7;color:#cad4dc}
+.cam-report li[data-state="bad"]{color:#f1a08e}
+.cam-report li[data-state="warn"]{color:#f0d6aa}
+.cam-report li[data-state="ok"]{color:#9ed6c6}
+#camControllerBadge[data-state="ok"]{color:#9ed6c6;border-color:#37675f}
+@media(max-width:520px){.cam-grid{grid-template-columns:1fr}.cam-actions{display:grid}.cam-actions button{width:100%}}
+
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">S</div><div><h1>StoneCNC AI</h1><small>INTELLIGENT STONE DESIGN & CNC WORKFLOW</small></div></div><div class="tag">نسخه آزمایشی · طراحی مولد هوش مصنوعی + سه‌بعدی</div></header>
 <main class="layout"><aside class="panel"><h2>ابزارهای طراحی</h2><div class="group"><span class="label">طرح‌های آماده</span><div class="tools"><button data-shape="rect">قاب مستطیلی</button><button data-shape="arch">قوس معماری</button><button data-shape="flower">گل تزئینی</button><button data-shape="rosette">شمسه</button><button data-shape="border">حاشیه سنگ</button><button data-shape="column">ستون</button></div><div class="tools" style="margin-top:8px"><button id="addRect">مستطیل دلخواه</button><button id="addCircle">دایره</button><button id="addLine">خط مستقیم</button><button id="addText">متن حکاکی</button></div><div class="actions" style="margin-top:9px"><button id="undo">بازگشت</button><button id="redo">تکرار</button></div><p class="muted">هندسه‌های ساده با ابزارهای جدید به DXF منتقل می‌شوند؛ طرح‌های تزئینی پیچیده فعلاً در SVG کامل‌تر حفظ می‌شوند.</p></div>
@@ -58,7 +81,91 @@
 <svg id="aiDesignDrawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="پیش‌نمایش طرح تولیدشده با هوش مصنوعی"></svg>
 <div class="ai-result-actions"><button class="primary" id="applyAiReplace">جایگزینی طرح فعلی</button><button id="applyAiAppend">افزودن به طرح فعلی</button></div>
 </div></div>
-<div class="group"><h2>گفت‌وگوی فنی با Groq</h2><button class="primary" id="askAI" style="width:100%">پرسش فنی درباره ساخت و سنگ</button><div id="aiReply" class="preview muted" style="margin-top:10px;white-space:pre-wrap">برای پرسش فنی، متن را در کادر شرح طرح بنویسید و این دکمه را بزنید.</div></div><div><h2>پیش‌نمایش و خروجی</h2><div class="preview" id="miniPreview"><span class="muted">پس از انتخاب طرح، پیش‌نمایش در این قسمت دیده می‌شود.</span></div><div class="notice">هشدار ایمنی: فایل SVG/DXF این نسخه صرفاً هندسه دوبعدی اولیه است. قبل از استفاده روی دستگاه واقعی باید در CAM مناسب بررسی و شبیه‌سازی شود. اتصال مستقیم به CNC هنوز فعال نیست.</div></div><div class="footer">StoneCNC AI · نسخه 0.2.0 — AI Vector Studio</div></aside></main>
+<div class="group"><h2>گفت‌وگوی فنی با Groq</h2><button class="primary" id="askAI" style="width:100%">پرسش فنی درباره ساخت و سنگ</button><div id="aiReply" class="preview muted" style="margin-top:10px;white-space:pre-wrap">برای پرسش فنی، متن را در کادر شرح طرح بنویسید و این دکمه را بزنید.</div></div><div><h2>پیش‌نمایش و خروجی</h2><div class="preview" id="miniPreview"><span class="muted">پس از انتخاب طرح، پیش‌نمایش در این قسمت دیده می‌شود.</span></div><div class="notice">هشدار ایمنی: فایل SVG/DXF این نسخه صرفاً هندسه دوبعدی اولیه است. قبل از استفاده روی دستگاه واقعی باید در CAM مناسب بررسی و شبیه‌سازی شود. اتصال مستقیم به CNC هنوز فعال نیست.</div></div>
+<div class="group cam-workspace" id="camWorkspace">
+  <h2>آماده‌سازی مهندسی و CAM</h2>
+  <p class="muted">تنظیمات ماشین و ابزار در این بخش ثبت می‌شود. این نسخه هنوز پست‌پروسسور تأییدشده یا خروجی G-code ندارد.</p>
+  <div class="cam-grid">
+    <label class="muted">نوع ماشین
+      <select class="field" id="camMachineType">
+        <option value="mill3">فرز سنگ سه‌محور</option>
+        <option value="rotary4">فرز سنگ چهارمحور</option>
+        <option value="gantry5">فرز سنگ پنج‌محور</option>
+        <option value="bridge">اره پل / برش اسلب</option>
+        <option value="waterjet">واترجت</option>
+        <option value="wire">قله‌بر / سیم برش</option>
+        <option value="other">سایر ماشین‌ها</option>
+      </select>
+    </label>
+    <label class="muted">کنترلر
+      <select class="field" id="camController">
+        <option value="unknown" selected>نامشخص</option>
+        <option value="mach3">Mach3</option>
+        <option value="ncstudio">NcStudio</option>
+        <option value="syntec">Syntec</option>
+        <option value="siemens">Siemens</option>
+        <option value="fanuc">Fanuc</option>
+        <option value="other">سایر / اختصاصی</option>
+      </select>
+    </label>
+    <label class="muted">مدل و سازنده دستگاه
+      <input class="field" id="camMachineModel" placeholder="مثلاً سازنده و مدل دقیق دستگاه">
+    </label>
+    <label class="muted">تعداد محور
+      <select class="field" id="camAxes">
+        <option value="3">۳ محور</option>
+        <option value="4">۴ محور</option>
+        <option value="5">۵ محور</option>
+        <option value="6">۶ محور یا بیشتر</option>
+      </select>
+    </label>
+    <label class="muted">سیستم مختصات کاری
+      <select class="field" id="camWcs">
+        <option value="G54">G54</option><option value="G55">G55</option><option value="G56">G56</option>
+        <option value="G57">G57</option><option value="G58">G58</option><option value="G59">G59</option>
+        <option value="unknown">هنوز تعیین نشده</option>
+      </select>
+    </label>
+    <label class="muted">نوع ابزار
+      <select class="field" id="camToolType">
+        <option value="flat-endmill">فرز تخت</option>
+        <option value="ball-nose">فرز سرگرد</option>
+        <option value="v-bit">تیغ V شکل</option>
+        <option value="diamond">ابزار الماسه</option>
+        <option value="saw">دیسک / تیغه برش</option>
+        <option value="other">سایر</option>
+      </select>
+    </label>
+  </div>
+  <div class="cam-grid" style="margin-top:9px">
+    <label class="muted">پیشروی برش (mm/min)<input class="field" id="camFeed" type="number" min="0" step="1" placeholder="طبق مستندات واقعی"></label>
+    <label class="muted">پیشروی ورود (mm/min)<input class="field" id="camPlunge" type="number" min="0" step="1" placeholder="طبق مستندات واقعی"></label>
+    <label class="muted">دور اسپیندل (RPM)<input class="field" id="camRpm" type="number" min="0" step="1" placeholder="طبق مشخصات ماشین"></label>
+  </div>
+  <div class="cam-profile">
+    <span class="pill" id="camControllerBadge" data-state="warn">تأییدنشده</span>
+    <span class="muted" id="camControllerNote">کنترلر دقیق باید شناسایی شود.</span>
+  </div>
+  <div class="cam-checks">
+    <label><input type="checkbox" id="camMachineVerified"> مشخصات ماشین با پلاک و دفترچه سازنده تطبیق داده شده است.</label>
+    <label><input type="checkbox" id="camWorkholdingVerified"> مهار قطعه، گیره‌ها و محدوده حرکت بررسی شده است.</label>
+    <label><input type="checkbox" id="camToolVerified"> نوع ابزار و سازگاری آن با سنگ و عملیات تأیید شده است.</label>
+    <label><input type="checkbox" id="camSimulationVerified"> شبیه‌سازی CAM بازبینی شده است.</label>
+  </div>
+  <div class="actions cam-actions">
+    <button class="primary" id="camAnalyze">بررسی آمادگی مهندسی</button>
+    <button id="camExportSetup">دانلود تنظیمات CAM (JSON)</button>
+    <button id="camExportReport">دانلود گزارش فنی</button>
+  </div>
+  <div class="cam-report" id="camReport" hidden>
+    <strong id="camReportTitle" data-state="blocked">آماده تولید نیست</strong>
+    <p class="muted" id="camReportSummary"></p>
+    <ul id="camReportList"></ul>
+  </div>
+  <div class="notice">خروجی این بخش فقط پرونده تنظیمات و گزارش بررسی است؛ نه مسیر ابزار و نه G-code. انتخاب نام کنترلر به‌تنهایی به معنی سازگاری دستگاه نیست. پست‌پروسسور باید با فایل نمونه سازنده، کنترلر واقعی و شبیه‌سازی اعتبارسنجی شود.</div>
+  <p class="muted" id="camStatus" aria-live="polite">وضعیت: کنترلر هنوز شناسایی نشده است؛ تولید مسیر ابزار غیرفعال است.</p>
+</div>
+<div class="footer">StoneCNC AI · نسخه 0.3.0 — Engineering CAM Foundation</div></aside></main>
 <div class="footer">این نسخه تولید طرح برداری با هوش مصنوعی، پیش‌نمایش سه‌بعدی مفهومی و خروجی‌های مقدماتی را فراهم می‌کند. تولید مسیر ابزار، پست‌پروسسور و اتصال Rhino هنوز نیازمند توسعه و اعتبارسنجی جداگانه است.</div></div>
 <script>
 const svg=document.getElementById('drawing'),design=document.getElementById('design'),empty=document.getElementById('empty'),statusEl=document.getElementById('status'),NS='http://www.w3.org/2000/svg';let importedImage=null;
@@ -380,4 +487,5 @@ function exportBinarySTL(){
  viewStatus.textContent='STL سه‌بعدی صادر شد؛ واحد خروجی میلی‌متر';
 }
 document.getElementById('exportStl').addEventListener('click',exportBinarySTL);
-</script></body></html>
+</script><script src="./cam-engine.js"></script>
+</body></html>
