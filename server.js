@@ -228,7 +228,7 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
-    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "json_object" });
+    return send(res, 200, { ok: true, service: "StoneCNC AI", aiConfigured: Boolean(process.env.GROQ_API_KEY), model: process.env.GROQ_MODEL || "openai/gpt-oss-20b", designResponseMode: "prompt_json_server_validation", parametricFallback: true });
   }
 
   if (req.method === "POST" && url.pathname === "/api/design") {
