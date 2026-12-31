@@ -292,6 +292,7 @@ askAI.onclick=async()=>{
 };
 
 let lastAIDesign=null;
+let lastAIDesignSource={fallback:false,model:''};
 const aiDesignStatus=document.getElementById('aiDesignStatus');
 const aiDesignResult=document.getElementById('aiDesignResult');
 const aiDesignPreview=document.getElementById('aiDesignDrawing');
@@ -354,10 +355,11 @@ async function requestAIDesign(mode){
   if(!response.ok)throw new Error(data.error||'خطا در تولید طرح');
   if(!data.design||!Array.isArray(data.design.elements))throw new Error('پاسخ هندسی معتبر دریافت نشد.');
   lastAIDesign=data.design;
+  lastAIDesignSource={fallback:Boolean(data.fallback),model:data.model||''};
   renderAIDesignPreview(lastAIDesign);
   document.getElementById('aiDesignModel').textContent=data.fallback?'موتور هندسی داخلی':('مدل: '+(data.model||'Groq AI'));
-  aiDesignStatus.textContent=data.fallback?(data.warning||'طرح پارامتریک داخلی ساخته شد؛ پس از بررسی می‌توانید آن را اعمال کنید.'):'طرح هوشمند ساخته شد. ابتدا پیش‌نمایش را بررسی کنید؛ سپس آن را جایگزین یا به طرح فعلی اضافه کنید.';
-  statusEl.textContent='وضعیت: طرح برداری با هوش مصنوعی تولید شد';
+  aiDesignStatus.textContent=data.fallback?(data.warning||'طرح پارامتریک داخلی ساخته شد؛ پس از بررسی می‌توانید آن را اعمال کنید.'):'طرح با مدل هوش مصنوعی ساخته شد. ابتدا پیش‌نمایش را بررسی کنید؛ سپس آن را جایگزین یا به طرح فعلی اضافه کنید.';
+  statusEl.textContent=data.fallback?'وضعیت: طرح پارامتریک داخلی تولید شد':'وضعیت: طرح برداری با Groq تولید شد';
  }catch(error){
   aiDesignStatus.textContent='تولید طرح ناموفق بود: '+error.message+' — وضعیت سرور و اتصال Groq را بررسی کنید.';
  }finally{aiDesignButtons.forEach(b=>b.disabled=false)}
@@ -380,8 +382,9 @@ function applyAIDesign(append){
  svg.querySelector(':scope > rect').setAttribute('height',lastAIDesign.height-2);
  empty.style.display='none';
  updateMini();
- statusEl.textContent=append?'وضعیت: طرح هوش مصنوعی به طرح فعلی افزوده شد':'وضعیت: طرح هوش مصنوعی روی میز طراحی اعمال شد';
- aiDesignStatus.textContent=append?'طرح جدید به عناصر فعلی افزوده شد.':'طرح هوش مصنوعی جایگزین طرح قبلی شد؛ اکنون می‌توانید ویرایش و خروجی بگیرید.';
+ const sourceName=lastAIDesignSource.fallback?'طرح پارامتریک داخلی':'طرح تولیدشده با Groq';
+ statusEl.textContent=append?'وضعیت: '+sourceName+' به طرح فعلی افزوده شد':'وضعیت: '+sourceName+' روی میز طراحی اعمال شد';
+ aiDesignStatus.textContent=append?sourceName+' به عناصر فعلی افزوده شد.':sourceName+' جایگزین طرح قبلی شد؛ اکنون می‌توانید ویرایش و خروجی بگیرید.';
 }
 document.getElementById('applyAiReplace').addEventListener('click',()=>applyAIDesign(false));
 document.getElementById('applyAiAppend').addEventListener('click',()=>applyAIDesign(true));
